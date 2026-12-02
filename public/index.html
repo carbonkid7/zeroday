@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DayZero</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<section id="intro" class="screen">
+  <h1>DayZero</h1>
+  <p class="lead">Everyone else built an AI that plays a game.<br>This one studies the person playing it.</p>
+  <dl class="keys">
+    <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+    <div><dt><kbd>W</kbd></dt><dd>Jump</dd></div>
+    <div><dt><kbd>S</kbd></dt><dd>Block</dd></div>
+    <div><dt><kbd>J</kbd></dt><dd>Punch: fast, short</dd></div>
+    <div><dt><kbd>K</kbd></dt><dd>Kick: slow, long</dd></div>
+    <div><dt><kbd>L</kbd></dt><dd>Throw: beats block</dd></div>
+  </dl>
+  <button id="start">Fight <kbd>Enter</kbd></button>
+</section>
+
+<section id="fight" class="screen" hidden>
+  <header class="hud">
+    <div class="side you"><span>You</span><div class="bar"><i id="hp0"></i></div></div>
+    <output id="clock">30</output>
+    <div class="side rival"><span id="rivalName">Starter bot</span><div class="bar"><i id="hp1"></i></div></div>
+  </header>
+  <canvas id="arena"></canvas>
+  <footer id="reader">
+    <p id="status"></p>
+    <p id="guess"></p>
+    <p id="score"></p>
+  </footer>
+</section>
+
+<section id="after" class="screen" hidden>
+  <h2 id="afterTitle"></h2>
+  <div id="afterBody"></div>
+  <button id="next"></button>
+</section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
