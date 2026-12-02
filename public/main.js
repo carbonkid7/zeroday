@@ -1,7 +1,7 @@
 // Screen flow: fight, scouting, training, rematch, report.
 import * as adapter from './adapters/fighter.js';
 import { Keyboard, playRound } from './game.js';
-import { draw } from './art.js';
+import { draw, portrait, MOVE_COLOR } from './art.js';
 import { Watcher, emptyProfile, cleanProfile, habits } from './scout.js';
 import { train, liveBot } from './trainer.js';
 
@@ -70,16 +70,37 @@ async function round({ profile, scoring, rival, decide, voice = {} }) {
   return { ...result, score: watcher.score };
 }
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Redraws `paint(tick)` at game speed for as long as its screen stays open.
+let showing = 0;
+function animate(screen, paint) {
+  const mine = ++showing, start = performance.now();
+  const frame = (now) => {
+    if (mine !== showing || $(screen).hidden) return;
+    paint(Math.floor(Math.max(0, now - start) * adapter.ticksPerSecond / 1000));
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// One habit, acted out by the player's own fighter.
+function habitCard(h, ...more) {
+  const c = el('div', '', 'card'), top = el('div', '', 'top'), canvas = el('canvas');
+  c.style.setProperty('--c', MOVE_COLOR[h.move]); canvas.dataset.move = h.move;
+  top.append(el('span', pct(h.share), 'big'), el('b', adapter.say(h.move)));
+  c.append(canvas, top, el('div', h.when, 'when'), ...more);
+  return c;
+}
+const actOut = (box, tick) => { for (const c of box.querySelectorAll('canvas')) portrait(c, c.dataset.move, tick, calm); };
+
 function scouting(profile, title) {
   show('scouting');
   $('scoutTitle').textContent = title;
-  const found = habits(profile, adapter, 5);
-  $('habits').replaceChildren(...found.map((h) => {
-    const c = el('div', '', 'card');
-    c.append(el('div', h.when), el('span', pct(h.share), 'big'), el('div', `you ${adapter.say(h.move)}`), el('div', `${h.count} of ${h.total} times. Usually ${pct(h.usual)}.`, 'dim'));
-    return c;
-  }));
+  const found = habits(profile, adapter, 4);
+  $('habits').replaceChildren(...found.map((h) => habitCard(h, el('div', `${h.count} of ${h.total} times. Usually ${pct(h.usual)}.`, 'dim'))));
   $('scoutNote').textContent = found.length ? `From ${profile.decisions} of your moves.` : `No clear habits in ${profile.decisions} moves yet. Your rival has less to work with.`;
+  animate('scouting', (tick) => actOut($('habits'), tick));
 }
 
 // Twelve real recorded Gym fights at a time, newest bots replacing the oldest.
@@ -174,23 +195,37 @@ async function trainingScreen(profile, job) {
 
 function report(result, run, words) {
   show('report');
-  $('reportTitle').textContent = result.winner === 0 ? 'You beat your rival' : result.winner === 1 ? `${run.best.name} beat you` : 'Draw';
-  const { hits, baselineHits, total } = result.score, who = run.recorded ? 'a simulated player (recorded run)' : 'a copy of you';
-  $('numbers').replaceChildren(...[
-    [pct(hits, total), `of your ${total} moves predicted`], [pct(baselineHits, total), 'by always guessing your most common move'],
-  ].map(([n, t]) => { const d = el('div'); d.append(el('span', n, 'big'), el('span', t)); return d; }));
-  const line = (label, v) => { const d = el('div', '', 'line'), t = el('div', '', 'track'), i = el('i'); i.style.width = pct(v); t.append(i); d.append(el('span', label), t, el('strong', pct(v))); return d; };
-  $('proof').replaceChildren(
-    el('strong', `What the harness added: win rate against ${who}, 300 new fights each`),
-    line('Starter bot', run.before.winRate), line('AI alone, first try (average)', run.first), line('AI inside the harness', run.after.winRate),
-    el('p', run.work ? `The AI wrote ${run.work.written} bots. Plain code measured your moves, ran ${run.work.fights.toLocaleString('en')} test fights, chose the rival and made all ${total} predictions.` : `Plain code made all ${total} predictions.`, 'dim'));
-  $('style').replaceChildren(...(words.style ? [el('h3', `Your play style: ${words.style.title}`), el('p', words.style.text)] : []));
-  $('leaks').replaceChildren(...words.leaks.map((l) => {
-    const c = el('div', '', 'card');
-    c.append(el('strong', l.text), el('div', `${l.count} of ${l.total} times`, 'dim'), el('p', l.why), el('p', `Drill: ${l.drill}`));
-    return c;
+  const won = result.winner === 0, draw_ = result.winner === null, name = run.best.name;
+  $('report').classList.toggle('won', won);
+  $('reportTitle').textContent = won ? 'You win' : draw_ ? 'Draw' : 'You lose';
+  $('reportSub').textContent = draw_ ? `You and ${name} finished level on ${result.health[0]} health.`
+    : won ? `You beat ${name} with ${result.health[0]} health left.` : `${name} beat you with ${result.health[1]} health left.`;
+
+  const { hits, baselineHits, total } = result.score;
+  $('hitRate').textContent = pct(hits, total); $('baseRate').textContent = pct(baselineHits, total);
+  $('tape').replaceChildren(...result.log.map((d, i) => {
+    const tile = el('span', d.move, d.hit ? 'hit' : '');
+    tile.style.setProperty('--c', MOVE_COLOR[d.move]); tile.style.animationDelay = `${400 + i * 45}ms`;
+    return tile;
   }));
+
+  const line = (label, v, color) => {
+    const d = el('div', '', 'line'), t = el('div', '', 'track'), i = el('i');
+    d.style.setProperty('--c', color); i.style.width = pct(v); t.append(i); d.append(el('span', label), el('strong', pct(v)), t);
+    return d;
+  };
+  $('proof').replaceChildren(
+    el('h3', 'What the harness added'),
+    line('Starter bot', run.before.winRate, '#a9c3d6'), line('AI alone, first-try average', run.first, '#ff8a3c'), line('AI inside the harness', run.after.winRate, '#6ff0c2'),
+    el('p', `Win rate against ${run.recorded ? 'a simulated player (recorded run)' : 'a copy of you'}, 300 new fights each. ${run.work ? `The AI wrote ${run.work.written} bots. Code ran ${run.work.fights.toLocaleString('en')} test fights and picked the winner.` : ''}`, 'dim small'));
+
+  $('style').replaceChildren(...(words.style ? [el('h3', words.style.title), el('p', words.style.text)] : []));
+  $('leaks').replaceChildren(...words.leaks.map((l) => habitCard(l, el('div', `${l.count} of ${l.total} times`, 'dim small'), el('p', l.why), el('p', `Drill: ${l.drill}`, 'drill'))));
   $('code0').textContent = adapter.starterBot.toString(); $('code1').textContent = run.best.code;
+
+  const pose = (i) => (draw_ ? 'idle' : result.winner === i ? 'win' : 'down');
+  const f = [0, 1].map((i) => ({ x: i ? 790 : 610, y: 0, dir: i ? -1 : 1, act: pose(i), t: 0, hp: result.health[i] }));
+  animate('report', (tick) => { draw($('podium'), { tick: calm ? 0 : tick, f }, { hero: true }); actOut($('leaks'), tick); });
 }
 
 function save(profile) {

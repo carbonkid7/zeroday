@@ -53,20 +53,21 @@ function backdrop() {
 const camera = { x: 500, w: 900 };
 
 // fx: { sparks, message, shake, alpha, from }. mini draws a small Gym replay.
-export function draw(canvas, s, { sparks = [], message = '', shake = 0, alpha = 1, from = null, mini = false } = {}) {
+export function draw(canvas, s, { sparks = [], message = '', shake = 0, alpha = 1, from = null, mini = false, hero = false } = {}) {
   const c = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const at = s.f.map((f, i) => (from ? { x: from[i].x + (f.x - from[i].x) * alpha, y: from[i].y + (f.y - from[i].y) * alpha } : f));
   let view = { x: 500, w: Math.max(ARENA, (mini ? 380 : 480) * w / h) };
-  if (!mini) {
+  if (hero) view = { x: 500, w: 270 * w / h };
+  else if (!mini) {
     const want = Math.max(480 * w / h, Math.min(1000, Math.abs(at[0].x - at[1].x) + 440));
     camera.w += (want - camera.w) * 0.06; camera.x += ((at[0].x + at[1].x) / 2 - camera.x) * 0.1;
     const half = camera.w / 2; camera.x = half > 560 ? 500 : Math.min(1060 - half, Math.max(half - 60, camera.x));
     view = camera;
   }
-  const k = w / view.w, below = mini ? 40 : 108;
+  const k = w / view.w, below = mini || hero ? 40 : 108;
   const jolt = shake > 0 ? Math.sin(shake * 2.4) * shake * 0.6 : 0;
   c.setTransform(k, 0, 0, k, w / 2 - view.x * k + jolt * k, h - (FLOOR + below) * k);
   c.drawImage(backdrop(), LEFT, TOP, WIDE, HIGH);
@@ -108,6 +109,7 @@ function pose(f, tick) {
     case 'block': case 'guard': return { hands: [[30, 72], [32, 52]], feet: [[26, -62], [-28, -62]], lean: -8 };
     case 'hit': return { hands: [[-8, 30], [-34, 40]], feet: [[26, -66], [-22, -66]], lean: -28, hurt: true };
     case 'down': return { hands: [[40, 60], [-30, 40]], feet: [[16, -66], [-12, -62]], lean: 0, hurt: true };
+    case 'win': return { hands: [[30, 112 + breathe * 2], [-26, 112 - breathe * 2]], feet: [[24, -66], [-24, -66]], lean: 0 };
     default: return { hands: [[34, 54 + breathe], [24, 42 + breathe]], feet: [[26, -66], [-26, -66]], lean: 4 };
   }
 }
@@ -151,4 +153,21 @@ function person(c, f, at, look, tick) {
   c.lineWidth = 2.5; c.strokeStyle = LINE; c.beginPath(); c.moveTo(hx + 8, hy - 11); c.lineTo(hx + 15, hy - (p.hurt ? 13 : 10)); c.stroke();
   arm(p.hands[0], look.gi);
   c.restore();
+}
+
+// The player's fighter acting out one move, on that move's colour.
+export const MOVE_COLOR = { punch: '#ffc233', kick: '#ff8a3c', throw: '#ff5f9e', block: '#57c8ff', jump: '#6ff0c2', forward: '#7aa5ff', back: '#b79bff' };
+export function portrait(canvas, move, tick, still) {
+  const c = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  if (!w || !h) return;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = MOVE_COLOR[move] ?? '#7aa5ff'; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,255,255,.22)';
+  for (let i = -1; i < 6; i++) { c.beginPath(); c.moveTo(w * i * 0.22, h); c.lineTo(w * i * 0.22 + w * 0.1, h); c.lineTo(w * i * 0.22 + w * 0.1 + h * 0.6, 0); c.lineTo(w * i * 0.22 + h * 0.6, 0); c.fill(); }
+  const a = ATTACKS[move], k = h / (move === 'jump' ? 245 : 205), total = a ? a.startup + a.active + a.recovery : 0;
+  const beat = tick % 75, f = { act: move, t: 0, dir: 1 }, at = { x: 0, y: 0 };
+  if (a) { f.t = still ? a.startup + 1 : beat; if (!still && beat >= total) f.act = 'idle'; }
+  if (move === 'jump') { const t = still ? 0.5 : Math.min(1, beat / 38); at.y = 4 * t * (1 - t) * 62; if (t === 1) f.act = 'idle'; }
+  c.setTransform(k, 0, 0, k, w * 0.42, h - (FLOOR + 18) * k);
+  person(c, f, at, LOOK[0], tick);
 }

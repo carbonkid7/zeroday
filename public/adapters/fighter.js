@@ -45,14 +45,14 @@ export function situationKey(v) {
 
 // Plain words for parts of a situationKey. Null means not worth mentioning.
 const WORDS = {
-  close: 'up close', mid: 'at kicking range', far: 'from far away', hurt: 'when hurt', cornered: 'when cornered',
+  close: 'up close', mid: 'at kicking range', far: 'from far away', hurt: 'when low on health', cornered: 'with your back to the wall',
   waiting: 'when your opponent waits', approaching: 'when your opponent walks in', retreating: 'when your opponent backs off',
   blocking: 'when your opponent blocks', airborne: 'when your opponent jumps', attacking: 'when you are attacked', stunned: 'after you land a hit',
 };
 export function phrase(parts) {
   const words = parts.map((p) => WORDS[p]);
   if (words.some((w) => !w)) return null;
-  const text = words.join(' ');
+  const text = words.join(', ');
   return text[0].toUpperCase() + text.slice(1);
 }
 

@@ -70,13 +70,22 @@
 </section>
 
 <section id="report" class="screen" hidden>
-  <h2 id="reportTitle"></h2>
-  <div id="numbers" class="pair"></div>
-  <div id="proof"></div>
+  <div id="hero">
+    <canvas id="podium"></canvas>
+    <div id="verdict"><h2 id="reportTitle"></h2><p id="reportSub"></p><div class="row"><button id="again">Rematch <kbd>Enter</kbd></button><button id="save" class="quiet">Save my profile</button><button id="restart" class="quiet">New player</button></div></div>
+  </div>
+  <div class="board">
+    <div id="read" class="panel">
+      <h3>It read your moves</h3>
+      <div class="duel"><p><span id="hitRate" class="big"></span>called in advance</p><p class="dim"><span id="baseRate" class="big"></span>by always guessing your favourite</p></div>
+      <div id="tape"></div>
+      <p class="dim small">Every move you made, in order. Lit means the harness called it first.</p>
+    </div>
+    <div id="proof" class="panel"></div>
+  </div>
   <div id="style"></div>
   <div id="leaks" class="cards"></div>
-  <details><summary>First bot and final bot</summary><div class="codes"><pre id="code0"></pre><pre id="code1"></pre></div></details>
-  <div class="row"><button id="again">Rematch <kbd>Enter</kbd></button><button id="save" class="quiet">Save my profile</button><button id="restart" class="quiet">New player</button></div>
+  <details><summary>See the code: first bot and final bot</summary><div class="codes"><pre id="code0"></pre><pre id="code1"></pre></div></details>
 </section>
 <script type="module" src="main.js"></script>
 </body>

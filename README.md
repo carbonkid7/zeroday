@@ -52,7 +52,7 @@ Same model, same simulated player, 300 new fights per bot, three full runs:
 
 The report screen shows this same comparison for your own run. The player here was **simulated**, with built-in habits.
 
-The Predictor is plain code. On simulated players with habits it got 62% of moves right against 50% for the baseline. On players pressing random keys it got 17% against 15%, as it should. In the first session with a real person, on an earlier version of the game, it got 20 of 33 right (61%) against 12 of 33 (36%). That is one person and one round.
+The Predictor is plain code. On simulated players with habits it got 62% of moves right against 50% for the baseline. On players pressing random keys it got 17% against 15%, as it should. With a real person it beat the baseline in both sessions so far: 20 of 33 moves (61%) against 12 of 33 (36%) on an earlier version of the game, and 8 of 23 (35%) against 4 of 23 (17%) on the current rules. That is one person and two short rounds, so treat it as a first sign and not proof.
 
 The bots are tuned to a copy of you built from one short round, so a high simulated win rate does not guarantee that the rival beats you.
 

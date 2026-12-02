@@ -30,7 +30,7 @@ export async function writeWords({ adapter, profile, options }) {
       (d) => firstProblem([d.title, d.text]) ?? invented(`${d.title} ${d.text}`), options),
     ask(`${base}\nYou voice a cocky but friendly rival. Write one spoken line of under nine words for each move, said just after you correctly predicted that move. Reply with only JSON: {${options_.map((m) => `"${m}": "..."`).join(', ')}}`,
       (d) => firstProblem(options_.map((m) => d[m])), options),
-    found.length ? ask(`${base}\nYou are the coach. Pick up to three habits that an opponent could punish most. Reply with only JSON: {"leaks": [{"habit": <its number in the list>, "why": "one sentence on how an opponent punishes it", "drill": "one sentence on what to practise"}]}. Write to the player as you.`,
+    found.length ? ask(`${base}\nYou are the coach. In every habit above, "you" is the player you are coaching, and the named move is what the player does. Explain how the opponent beats that move, using only the game rules given. Pick up to three habits that an opponent could punish most. Reply with only JSON: {"leaks": [{"habit": <its number in the list>, "why": "one sentence on how an opponent punishes it", "drill": "one sentence on what to practise"}]}. Write to the player as you.`,
       (d) => {
         if (!Array.isArray(d.leaks) || !d.leaks.length || d.leaks.length > 3) return 'leaks must be a list of one to three';
         if (new Set(d.leaks.map((l) => l.habit)).size !== d.leaks.length || d.leaks.some((l) => !found[l.habit])) return 'each habit must be a different number from the list';
@@ -41,6 +41,6 @@ export async function writeWords({ adapter, profile, options }) {
   return {
     style: style.value ? { title: style.value.title, text: style.value.text } : null,
     voice: voice.value ?? {},
-    leaks: (coach.value?.leaks ?? []).map((l) => { const h = found[l.habit]; return { text: h.text, count: h.count, total: h.total, why: l.why, drill: l.drill }; }),
+    leaks: (coach.value?.leaks ?? []).map((l) => { const h = found[l.habit]; return { when: h.when, move: h.move, share: h.share, text: h.text, count: h.count, total: h.total, why: l.why, drill: l.drill }; }),
   };
 }
