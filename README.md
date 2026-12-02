@@ -1,6 +1,6 @@
 # DayZero
 
-**Live link:** _to be added_ · **Demo video (87 s):** [watch](https://github.com/carbonkid7/zeroday/blob/main/demo/DayZero-demo.mp4) or [direct file](https://github.com/carbonkid7/zeroday/raw/main/demo/DayZero-demo.mp4)
+**Live link:** https://zeroday-gamma.vercel.app · **Demo video (87 s):** [watch](https://github.com/carbonkid7/zeroday/blob/main/demo/DayZero-demo.mp4) or [direct file](https://github.com/carbonkid7/zeroday/raw/main/demo/DayZero-demo.mp4)
 
 `roadtoycmu` · RTY Buildathon #2 · **Track 01: A popular game** · Team **zeroday** (Venu Gopal Saini)
 
