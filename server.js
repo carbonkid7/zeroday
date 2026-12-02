@@ -4,10 +4,7 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as adapter from './public/adapters/fighter.js';
-import { cleanProfile } from './public/scout.js';
-import { createBot } from './creator.js';
-import { writeWords } from './words.js';
+import { runRoute, allowed } from './routes.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -21,19 +18,7 @@ const HEADERS = {
 // AI-written bots run only in this worker: eval allowed, no network at all.
 const WORKER = { ...HEADERS, 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'" };
 
-// Stops strangers draining the API key once this is public. Judges may share
-// one venue address, so the per-address limit is generous.
 const LOCAL = !process.env.HOST;
-const PER_ADDRESS = 400, PER_DAY = Number(process.env.DAILY_CALLS) || 3000, WINDOW = 10 * 60_000;
-let calls = new Map(), today = '', used = 0;
-setInterval(() => { calls = new Map(); }, WINDOW).unref();
-function allowed(req) {
-  const day = new Date().toISOString().slice(0, 10);
-  if (day !== today) { today = day; used = 0; }
-  const who = LOCAL ? 'local' : String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0];
-  const n = (calls.get(who) ?? 0) + 1; calls.set(who, n);
-  return n <= PER_ADDRESS && ++used <= PER_DAY;
-}
 
 async function body(req, limit = 2_000_000) {
   let text = '';
@@ -56,13 +41,11 @@ http.createServer(async (req, res) => {
     if (req.method === 'POST' && (url.pathname === '/api/bot' || url.pathname === '/api/words')) {
       const json = (code, data) => send(code, 'application/json', JSON.stringify(data));
       if (req.headers['content-type'] !== 'application/json') return json(415, { error: 'json only' });
-      if (!allowed(req)) return json(429, { error: 'Too many requests right now.' });
-      const b = await body(req, 300_000), profile = cleanProfile(b.profile, adapter);
+      const who = LOCAL ? 'local' : String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0];
+      if (!allowed(who)) return json(429, { error: 'Too many requests right now.' });
+      const b = await body(req, 300_000);
       try {
-        if (url.pathname === '/api/words') return json(200, await writeWords({ adapter, profile }));
-        const previous = b.previous && { code: String(b.previous.code).slice(0, 7000), report: { fights: Number(b.previous.report?.fights) || 0, text: String(b.previous.report?.text).slice(0, 2500) } };
-        const timeout = Math.min(25_000, Math.max(1000, Number(b.timeout) || 25_000));
-        return json(200, await createBot({ adapter, profile, angle: Number(b.angle) || 0, previous, options: { timeout } }));
+        return json(200, await runRoute(url.pathname.slice(5), b));
       } catch (e) { console.error(url.pathname, e.message); return json(502, { error: e.message }); }
     }
     if (req.method !== 'GET') return send(405, 'text/plain', 'not allowed');
