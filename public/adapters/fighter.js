@@ -42,6 +42,19 @@ export function situationKey(v) {
     v.meCornered ? 'cornered' : 'open'].join('|');
 }
 
+// Plain words for parts of a situationKey. Null means not worth mentioning.
+const WORDS = {
+  close: 'up close', mid: 'at kicking range', far: 'from far away', hurt: 'when hurt', cornered: 'when cornered',
+  waiting: 'when they stand still', approaching: 'when they walk in', retreating: 'when they back off',
+  blocking: 'when they block', airborne: 'when they jump', attacking: 'when they attack', stunned: 'after they get hit',
+};
+export function phrase(parts) {
+  const words = parts.map((p) => WORDS[p]);
+  if (words.some((w) => !w)) return null;
+  const text = words.join(' ');
+  return text[0].toUpperCase() + text.slice(1);
+}
+
 export function describe() {
   const a = sim.ATTACKS;
   const row = (n) => `${n}: startup ${a[n].startup}, active ${a[n].active}, recovery ${a[n].recovery} ticks, reach ${a[n].reach}, damage ${a[n].damage}`;

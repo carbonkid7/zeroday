@@ -132,6 +132,36 @@ export function makeClone(profile, adapter, rng) {
   };
 }
 
+// Where this person is most predictable: how often they pick one move in a
+// situation, compared with how often they pick it overall.
+export function habits(profile, adapter, limit = 5, minimum = 5) {
+  const pooled = {};
+  for (const [key, row] of Object.entries(profile.situations)) {
+    const parts = key.split('|');
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i; j < parts.length; j++) {
+        const label = i === j ? parts[i] : `${parts[i]}|${parts[j]}`;
+        for (const [m, n] of Object.entries(row)) { pooled[label] ??= {}; pooled[label][m] = (pooled[label][m] ?? 0) + n; }
+      }
+    }
+  }
+  const found = [], overall = profile.groups[''] ?? {};
+  for (const [label, row] of Object.entries(pooled)) {
+    const when = adapter.phrase(label.split('|'));
+    const n = total(row);
+    if (!when || n < minimum) continue;
+    for (const [move, count] of Object.entries(row)) {
+      const share = count / n, usual = overall[move] / profile.decisions;
+      if (share < 0.3 || share <= usual) continue;
+      found.push({ when, move, share, usual, count, total: n, weight: (share - usual) * Math.sqrt(n),
+        text: `${when}, you ${move} ${Math.round(share * 100)}% of the time` });
+    }
+  }
+  found.sort((a, b) => b.weight - a.weight);
+  const seen = {}; // at most two habits about the same move, so the list stays varied
+  return found.filter((h) => (seen[h.move] = (seen[h.move] ?? 0) + 1) <= Math.max(2, limit / 4)).slice(0, limit);
+}
+
 // Headless fight used by the tests and the Gym. Bots are (view, memory) => move.
 export function fight(adapter, seed, botA, botB, watcher = null, onTick = null) {
   const s = adapter.init(seed), memory = [{}, {}];
