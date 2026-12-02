@@ -1,13 +1,14 @@
-// The fighting game rules. Deterministic: 60 ticks a second, seeded random
+// The fighting game rules. Deterministic: 50 ticks a second, seeded random
 // numbers, no DOM, no clock, no Math.random. The live game and the Gym both
 // import this file. step() updates the state it is given and returns it.
 
-export const TPS = 60;
+export const TPS = 50;
 export const ROUND_TICKS = 30 * TPS;
-export const DELAY = 12; // every fighter sees the opponent 12 ticks (200 ms) ago
+export const DELAY = 12; // every fighter sees the opponent 12 ticks (240 ms) ago
 export const ARENA = 1000;
 export const HALF = 30; // half a body width
 export const MAX_HP = 100;
+export const COOLDOWN = 18; // ticks after a ground attack before either side may attack again
 
 export const MOVES = ['idle', 'forward', 'back', 'jump', 'punch', 'kick', 'block', 'throw'];
 
@@ -24,7 +25,7 @@ const BLOCK_STUN = 10, CHIP = 1;
 const FREE = new Set(['idle', 'forward', 'back', 'block']);
 
 const fighter = (x, dir) => ({
-  x, y: 0, vx: 0, vy: 0, dir, hp: MAX_HP, act: 'idle', t: 0, landed: false, started: null,
+  x, y: 0, vx: 0, vy: 0, dir, hp: MAX_HP, act: 'idle', t: 0, landed: false, started: null, cool: 0,
 });
 const snap = (f) => ({ x: f.x, y: f.y, hp: f.hp, act: f.act });
 
@@ -58,17 +59,20 @@ function set(f, act) { f.act = act; f.t = 0; f.landed = false; }
 function control(f, move) {
   f.started = null;
   if (f.act === 'jump' && (move === 'kick' || move === 'punch')) { set(f, 'airkick'); return; }
+  if (ATTACKS[move] && f.cool > 0) move = 'idle';
   if (!canAct(f) || move === f.act) return;
   if (move === 'jump') {
     f.vx = f.act === 'forward' ? JUMP_VX * f.dir : f.act === 'back' ? -JUMP_VX * f.dir : 0;
     f.vy = JUMP_V;
   }
+  if (ATTACKS[move]) f.cool = ATTACKS[move].startup + ATTACKS[move].active + ATTACKS[move].recovery + COOLDOWN;
   set(f, move);
   if (move !== 'idle') f.started = move;
 }
 
 function advance(f) {
   f.t++;
+  if (f.cool > 0) f.cool--;
   if (f.act === 'forward') f.x += WALK.forward * f.dir;
   else if (f.act === 'back') f.x -= WALK.back * f.dir;
   if (f.y > 0 || f.vy > 0) {
@@ -105,7 +109,7 @@ function applyHit(s, i, a) {
   set(foe, blocked ? 'guard' : kind === 'throw' ? 'down' : 'hit');
   foe.stun = blocked ? BLOCK_STUN : a.stun;
   foe.x += me.dir * a.push * (blocked ? 0.8 : 1);
-  s.events.push({ type: blocked ? 'block' : kind, by: i, x: (me.x + foe.x) / 2, y: 95 + foe.y });
+  s.events.push({ type: blocked ? 'block' : kind, by: i, damage: blocked ? CHIP : a.damage, x: (me.x + foe.x) / 2, y: 95 + foe.y });
 }
 
 export function step(s, moveA, moveB) {

@@ -21,10 +21,13 @@ export async function writeWords({ adapter, profile, options }) {
   const data = found.map((h, i) => `${i}. ${h.text}`).join('\n') || 'No strong habits found yet.';
   const top = Object.entries(profile.groups['']).sort((a, b) => b[1] - a[1]).map(([m]) => adapter.say(m)).join(', ');
   const base = `${adapter.describe()}\n\nWHAT THE PLAYER DOES (measured)\n${data}\nMoves from most to least used: ${top}\n\n${RULES}\n`;
+  // The card may only describe moves the player really made.
+  const unused = adapter.moves.filter((m) => m !== adapter.rest && adapter.say(m) === m && !profile.groups[''][m]);
+  const invented = (text) => { const m = unused.find((u) => new RegExp(`\\b${u}`, 'i').test(text)); return m && `the player never used ${m}, so do not mention it`; };
   const options_ = adapter.moves.filter((m) => m !== adapter.rest);
   const [style, voice, coach] = await Promise.allSettled([
     ask(`${base}\nWrite a play-style card. Reply with only JSON: {"title": "two or three word name for this play style", "text": "two sentences describing how they play, written to the player as you"}`,
-      (d) => firstProblem([d.title, d.text]), options),
+      (d) => firstProblem([d.title, d.text]) ?? invented(`${d.title} ${d.text}`), options),
     ask(`${base}\nYou voice a cocky but friendly rival. Write one spoken line of under nine words for each move, said just after you correctly predicted that move. Reply with only JSON: {${options_.map((m) => `"${m}": "..."`).join(', ')}}`,
       (d) => firstProblem(options_.map((m) => d[m])), options),
     found.length ? ask(`${base}\nYou are the coach. Pick up to three habits that an opponent could punish most. Reply with only JSON: {"leaks": [{"habit": <its number in the list>, "why": "one sentence on how an opponent punishes it", "drill": "one sentence on what to practise"}]}. Write to the player as you.`,

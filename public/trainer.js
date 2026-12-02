@@ -29,8 +29,10 @@ export async function train(profile, { create, rounds = 3, budget = 90_000, figh
     await Promise.all([0, 1, 2, 3].map(async (i) => {
       const parent = round === 1 ? null : best[i % 2] ?? null; // repair the two best, two ways each
       try {
+        onEvent({ type: 'writing', round, repair: !!parent });
         const bot = await create({ profile, angle: i, previous: parent && { code: parent.code, report: { fights: parent.report.fights, text: parent.report.text } }, timeout: Math.min(25_000, left) });
         bot.round = round; bot.parent = parent?.name ?? null;
+        onEvent({ type: 'testing', round });
         bot.report = await test(bot.code, profile, { fights, seed: 1, record: 3 });
         pool.push(bot); onEvent({ type: 'bot', bot });
       } catch (e) { failures.push(e.message); onEvent({ type: 'failed', round, error: e.message }); }
@@ -44,7 +46,11 @@ export async function train(profile, { create, rounds = 3, budget = 90_000, figh
   // Picking the best of many flatters it, so the reported numbers come from
   // fresh fights that were never used for picking.
   const [before, after] = await Promise.all([test(null, profile, { fights: 300, seed: 2 }), test(best.code, profile, { fights: 300, seed: 2 })]);
-  return { best, before, after, pool, failures, seconds: (now() - started) / 1000 };
+  // What one prompt gives you without the harness: the first-try bots, averaged
+  // over the same fresh fights. Bots that failed count as zero.
+  const tries = await Promise.all(pool.filter((b) => b.round === 1).map((b) => test(b.code, profile, { fights: 300, seed: 2 })));
+  const first = tries.reduce((sum, r) => sum + r.winRate, 0) / 4;
+  return { best, before, first, after, pool, failures, seconds: (now() - started) / 1000 };
 }
 
 // Runs a finished bot in a live fight, still inside a worker. If it answers

@@ -24,6 +24,7 @@ export function observe(s, player) {
     meCornered: cornered(me.x),
     opponentCornered: cornered(opp.x),
     canAct: sim.canAct(me),
+    attackReady: me.cool === 0,
     started: me.started, // the move this player began on the last tick, or null
     random: s.random[player], // seeded, so fights can be replayed exactly
   };
@@ -66,21 +67,26 @@ export function describe() {
 Moves: ${moves.join(', ')}.
 forward walks ${sim.WALK.forward} per tick toward the opponent, back walks ${sim.WALK.back} away. block stops punch, kick and air kicks (1 chip damage) but loses to throw. jump avoids throw and passes over punch and kick near its top; it travels forward or back if you were walking that way. punch or kick while airborne becomes an air kick (reach ${a.airkick.reach}, damage ${a.airkick.damage}).
 ${['punch', 'kick', 'throw'].map(row).join('\n')}
-A new move only starts when state.canAct is true. Air kicks are the exception.
-state = { me: {x, y, health, action}, opponent: {x, y, health, action}, distance, timeLeft (seconds), meCornered, opponentCornered, canAct, started, random (0 to 1, use this instead of Math.random) }.
+A new move only starts when state.canAct is true. After a ground attack there is a ${sim.COOLDOWN} tick cooldown; punch, kick and throw do nothing until state.attackReady is true. Air kicks are the exception.
+state = { me: {x, y, health, action}, opponent: {x, y, health, action}, distance, timeLeft (seconds), meCornered, opponentCornered, canAct, attackReady, started, random (0 to 1, use this instead of Math.random) }.
 action is a move name, or: airkick, hit (stunned), down (thrown, cannot be hit), guard (block stun).
 The opponent you see is ${sim.DELAY} ticks old, so you cannot react to a punch. Anticipate habits instead.`;
 }
 
+// Shown after the first fight if the player missed something basic.
+export function tip(profile) {
+  const used = profile.groups[''] ?? {};
+  return used.punch || used.kick || used.throw ? null : 'You never attacked. Use J to punch, K to kick and L to throw, then fight again.';
+}
+
 // The deliberately weak first opponent. Same contract as every other bot.
 export function starterBot(state, memory) {
-  memory.wait = (memory.wait ?? 30) - 1;
+  memory.wait = (memory.wait ?? 40) - 1;
   if (memory.wait > 0) return memory.move ?? 'idle';
-  const r = state.random;
-  let move = 'idle', wait = 16;
-  if (state.distance > 170) { move = r < 0.7 ? 'forward' : r < 0.8 ? 'jump' : 'idle'; wait = 18; }
-  else if (state.distance > 95) { move = r < 0.35 ? 'kick' : r < 0.65 ? 'forward' : r < 0.8 ? 'back' : 'block'; wait = 20; }
-  else { move = r < 0.3 ? 'punch' : r < 0.42 ? 'throw' : r < 0.7 ? 'block' : 'back'; wait = 24; }
-  memory.move = move; memory.wait = wait;
+  const r = state.random, far = state.distance > 150;
+  const move = far ? (r < 0.6 ? 'forward' : r < 0.7 ? 'jump' : 'idle')
+    : r < 0.16 ? 'punch' : r < 0.3 ? 'kick' : r < 0.36 ? 'throw' : r < 0.5 ? 'block' : r < 0.72 ? 'back' : 'idle';
+  memory.move = move;
+  memory.wait = far ? 18 : 26;
   return move;
 }

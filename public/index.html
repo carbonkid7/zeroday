@@ -12,7 +12,7 @@
   <h1>DayZero</h1>
   <p class="lead">Everyone else built an AI that plays a game.<br>This one studies the person playing it.</p>
   <dl class="keys">
-    <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+    <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Move (or arrows)</dd></div>
     <div><dt><kbd>W</kbd></dt><dd>Jump</dd></div>
     <div><dt><kbd>S</kbd></dt><dd>Block</dd></div>
     <div><dt><kbd>J</kbd></dt><dd>Punch: fast, short</dd></div>
@@ -27,16 +27,19 @@
 </section>
 
 <section id="fight" class="screen" hidden>
+  <canvas id="arena"></canvas>
   <header class="hud">
     <div class="side you"><span>You</span><div class="bar"><i id="hp0"></i></div></div>
     <output id="clock">30</output>
     <div class="side rival"><span id="rivalName">Starter bot</span><div class="bar"><i id="hp1"></i></div></div>
   </header>
-  <canvas id="arena"></canvas>
-  <footer id="reader">
-    <p id="status"></p>
-    <p id="guess"></p>
-    <p id="score"></p>
+  <div id="called" hidden></div>
+  <footer>
+    <div id="reader"><p id="status"></p><p id="guess"></p><p id="score"></p></div>
+    <div id="guide">
+      <span data-k="KeyA KeyD"><kbd>A</kbd><kbd>D</kbd>Move</span><span data-k="KeyW"><kbd>W</kbd>Jump</span><span data-k="KeyS"><kbd>S</kbd>Block</span>
+      <span class="hit" data-k="KeyJ"><kbd>J</kbd>Punch</span><span class="hit" data-k="KeyK"><kbd>K</kbd>Kick</span><span class="hit" data-k="KeyL"><kbd>L</kbd>Throw</span>
+    </div>
   </footer>
 </section>
 
@@ -44,13 +47,19 @@
   <h2 id="scoutTitle"></h2>
   <div id="habits" class="cards"></div>
   <p id="scoutNote" class="dim"></p>
-  <button id="toTraining">Watch it train <kbd>Enter</kbd></button>
+  <div class="row"><button id="toTraining">Watch it train <kbd>Enter</kbd></button><button id="redo" class="quiet" hidden>Fight again</button></div>
 </section>
 
 <section id="training" class="screen" hidden>
   <header class="split"><h2 id="trainTitle">Training your rival</h2><p id="trainState" class="dim"></p></header>
+  <ol id="pipe">
+    <li id="p-scout"><b>Code</b><strong>Scout</strong><span></span></li>
+    <li id="p-create" class="ai"><b>AI model</b><strong>Creator</strong><span></span></li>
+    <li id="p-gym"><b>Code</b><strong>Gym</strong><span></span></li>
+    <li id="p-judge"><b>Code</b><strong>Selector</strong><span></span></li>
+  </ol>
   <div class="lab">
-    <div id="wall"></div>
+    <div><div id="wall"></div><p id="corner" hidden></p></div>
     <aside>
       <p class="dim">Rival's win rate against a copy of you</p>
       <svg id="chart" viewBox="0 0 400 260" role="img" aria-label="Win rate of each bot"></svg>
@@ -63,6 +72,7 @@
 <section id="report" class="screen" hidden>
   <h2 id="reportTitle"></h2>
   <div id="numbers" class="pair"></div>
+  <div id="proof"></div>
   <div id="style"></div>
   <div id="leaks" class="cards"></div>
   <details><summary>First bot and final bot</summary><div class="codes"><pre id="code0"></pre><pre id="code1"></pre></div></details>

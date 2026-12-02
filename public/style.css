@@ -1,4 +1,4 @@
-:root { --bg:#14110f; --panel:#221c18; --ink:#f6ead9; --dim:#b3a08b; --you:#ffb224; --rival:#ff4f3d; --read:#7fe0c3; }
+:root { --bg:#0f2740; --panel:#18395a; --ink:#fff6e3; --dim:#a9c3d6; --you:#ffc233; --rival:#ff5a3c; --read:#6ff0c2; --blue:#2f7df6; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -47,3 +47,19 @@ details summary { cursor: pointer; color: var(--dim); } .codes { display: grid; 
 #plan { font-size: .75em; }
 #training > .row { position: sticky; bottom: 2vh; }
 #report .pair { gap: 2vh 4vw; } #report .big { font-size: 3.2em; } .card p { margin-top: .5em; font-size: .85em; }
+
+#intro { background: linear-gradient(#17406d, #2f86a6 55%, #f7b267 100%); } #intro .dim, #intro .lead { color: var(--ink); }
+#fight { position: relative; padding: 0; overflow: hidden; justify-content: space-between; }
+#arena { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hud, #fight footer { position: relative; } .hud { padding: 2.5vh 3vw 0; text-shadow: 0 2px 6px #0f2740; }
+.hud .bar { height: 3.8vh; background: rgba(15,39,64,.75); border: 3px solid #0f2740; border-radius: .25em; overflow: hidden; } .you .bar i { background: var(--blue); } .rival i { background: var(--rival); }
+#fight footer { background: rgba(15,39,64,.88); padding: 1vh 3vw 1.4vh; }
+#reader { min-height: 7vh; } #guess b { color: #0f2740; background: var(--read); padding: .02em .35em; border-radius: .2em; text-transform: uppercase; }
+#guide { display: flex; justify-content: center; gap: 2.2vw; font-size: .85em; flex-wrap: wrap; } #guide span { opacity: .85; } #guide .hit { color: var(--you); } #guide .on { opacity: 1; } #guide .on kbd { background: currentColor; box-shadow: 0 0 14px currentColor; }
+#called { position: absolute; top: 24vh; left: 50%; transform: translateX(-50%) rotate(-3deg); background: var(--read); color: #0f2740; font: 900 2.6em "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif; padding: .1em .5em; border-radius: .15em; white-space: nowrap; }
+#pipe { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6vw; } #pipe li { position: relative; background: var(--panel); border: 3px solid transparent; border-radius: .4em; padding: .45em .7em; display: grid; grid-template-columns: auto 1fr; column-gap: .6em; align-items: center; }
+#pipe li + li::before { content: "\2192"; position: absolute; left: -1.15em; } #pipe b { font-size: .6em; background: var(--read); color: #0f2740; padding: .1em .5em; border-radius: .3em; } #pipe .ai b { background: var(--you); } #pipe span { grid-column: 1 / -1; font-size: .72em; color: var(--dim); } #pipe .on { border-color: var(--read); } #pipe .ai.on { border-color: var(--you); }
+#training h2 { font-size: clamp(34px, 4.2vw, 76px); } #corner { margin-top: 2vh; font-size: .9em; background: var(--you); color: #0f2740; padding: .5em .8em; border-radius: .3em; font-weight: 700; }
+.card { border-top: 5px solid var(--you); }
+#proof { display: grid; gap: .7em; background: var(--panel); padding: 1em 1.2em; border-radius: .4em; } #proof .line { display: grid; grid-template-columns: 15em 1fr 3.5em; gap: 1em; align-items: center; } #proof .track { background: var(--bg); height: 1.1em; } #proof .track i { display: block; height: 100%; background: var(--dim); } #proof .line:last-of-type i { background: var(--read); }
+@media (max-width: 900px) { #pipe { grid-template-columns: 1fr 1fr; } #pipe li::before { display: none; } #proof .line { grid-template-columns: 1fr; } }

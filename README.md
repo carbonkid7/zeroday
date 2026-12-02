@@ -18,7 +18,7 @@ Players of 1v1 games lose to their own habits, and those are hard to see from th
 4. Fight the best one while it predicts each move before you make it.
 5. Get a play-style card, your top leaks with drills, and a profile you can save and reload.
 
-Keys: `A` `D` move, `W` jump, `S` block, `J` punch, `K` kick, `L` throw. Needs a keyboard.
+Keys: `A` `D` move, `W` jump, `S` block, `J` punch, `K` kick, `L` throw. Arrow keys with `Z` `X` `C` also work. Needs a keyboard.
 
 ## The harness
 
@@ -33,18 +33,26 @@ Only the Creator and the text writers use an AI model. Prediction, testing and s
 
 **Guardrails**
 - AI-written bots run only in Web Workers with all network access blocked. Hangs, errors and illegal moves count as losses.
-- Every bot sees you 200 ms late, so it has to read habits and can't win on reflexes.
+- Every bot sees you 240 ms late, so it has to read habits and can't win on reflexes. Attacks have a cooldown, so no one can win by mashing.
 - Predictions are locked before your key is read, and are shown next to a simple baseline (always guessing your most common move).
 - The final win rate comes from 300 new fights that weren't used to choose the bot.
-- The model writes sentences and never numbers. Answers containing digits are rejected.
+- The model writes sentences and never numbers. Answers containing digits are rejected, and so is a play-style card that mentions a move you never made.
 - The server rebuilds each profile from known keys and whole numbers, limits request rates, and keeps the API key away from the browser.
 - If the model is unreachable, the game offers a recorded rival and labels it as recorded.
 
-## Results so far
+## Does the harness matter, or is it just the model?
 
-Measured on a **simulated** player with built-in habits, not on people:
-- Three full training runs took the rival from a 7% win rate to 80%, 82% and 85% on new fights, in about 19 seconds each.
-- The Predictor got 69% of moves right against 55% for the baseline. On a player pressing random keys it got 16% against 15%, as it should.
+Same model, same simulated player, 300 new fights per bot, three full runs:
+
+| | Win rate |
+|---|---|
+| Starter bot | 2.5% |
+| AI alone: average of its four first-try bots | 27%, 27%, 32% |
+| AI inside the harness: tested, repaired, best one picked | **95%, 91%, 96%** |
+
+The report screen shows this same comparison for your own run. The player here was **simulated**, with built-in habits.
+
+The Predictor is plain code. On simulated players with habits it got 62% of moves right against 50% for the baseline. On players pressing random keys it got 17% against 15%, as it should. In the first session with a real person, on an earlier version of the game, it got 20 of 33 right (61%) against 12 of 33 (36%). That is one person and one round.
 
 The bots are tuned to a copy of you built from one short round, so a high simulated win rate does not guarantee that the rival beats you.
 

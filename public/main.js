@@ -1,6 +1,7 @@
 // Screen flow: fight, scouting, training, rematch, report.
 import * as adapter from './adapters/fighter.js';
-import { Keyboard, playRound, draw } from './game.js';
+import { Keyboard, playRound } from './game.js';
+import { draw } from './art.js';
 import { Watcher, emptyProfile, cleanProfile, habits } from './scout.js';
 import { train, liveBot } from './trainer.js';
 
@@ -27,13 +28,10 @@ async function post(path, data) {
   return j;
 }
 
-// Trash talk: written before the rematch, spoken by the browser.
-let spoke = 0;
+// Written before the rematch, spoken by the browser.
 function speak(text) {
-  if (!text || performance.now() - spoke < 4500) return;
-  spoke = performance.now();
-  $('status').textContent = `"${text}"`;
-  try { const u = new SpeechSynthesisUtterance(text); u.rate = 1.1; u.pitch = 0.7; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* the line is still on screen */ }
+  if (!text) return;
+  try { const u = new SpeechSynthesisUtterance(text); u.rate = 1.1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* the line is still on screen */ }
 }
 
 async function round({ profile, scoring, rival, decide, voice = {} }) {
@@ -42,17 +40,30 @@ async function round({ profile, scoring, rival, decide, voice = {} }) {
   $('rivalName').textContent = rival;
   $('status').textContent = scoring ? '' : 'Learning how you play';
   $('guess').textContent = ''; $('score').textContent = '';
+  $('called').hidden = true;
+  let calledAt = -1e9;
+  const guide = [...document.querySelectorAll('#guide span')];
   $('hp0').style.width = $('hp1').style.width = '100%'; $('clock').textContent = 30;
   const result = await playRound({
-    adapter, canvas: $('arena'), keys, seed: crypto.getRandomValues(new Uint32Array(1))[0], bot: decide, watcher,
+    adapter, canvas: $('arena'), keys, seed: crypto.getRandomValues(new Uint32Array(1))[0], bot: decide, watcher, ready: scoring ? 110 : 170,
+    onKeys: (down) => { for (const g of guide) g.classList.toggle('on', g.dataset.k.split(' ').some((k) => down.has(k))); },
     onTick({ state, locked, decision }) {
       $('hp0').style.width = `${state.f[0].hp}%`; $('hp1').style.width = `${state.f[1].hp}%`;
-      $('clock').textContent = Math.max(0, Math.ceil(30 - state.tick / 60));
+      $('clock').textContent = Math.max(0, Math.ceil(30 - state.tick / adapter.ticksPerSecond));
       if (!scoring) { $('score').textContent = `${profile.decisions} moves seen`; return; }
-      if (locked) $('guess').textContent = `I think you'll ${adapter.say(locked.move)}`;
+      if (locked) { $('guess').textContent = 'Your next move: '; $('guess').append(el('b', adapter.say(locked.move))); }
+      const now = performance.now();
+      if (now - calledAt > 1500) $('called').hidden = true;
       if (decision) {
         $('score').textContent = `Right ${watcher.score.hits} of ${watcher.score.total} (${pct(watcher.score.hits, watcher.score.total)})`;
-        if (decision.hit && decision.lead > 8) speak(voice[decision.move]);
+        // Every so often, slow down on a correct call so people can see it happen.
+        if (decision.hit && decision.lead >= 10 && now - calledAt > 5000) {
+          calledAt = now;
+          $('called').textContent = `Called it: ${adapter.say(decision.move)}`; $('called').hidden = false;
+          const line = voice[decision.move];
+          if (line) { $('status').textContent = `"${line}"`; speak(line); }
+          return true;
+        }
       }
     },
   });
@@ -78,7 +89,7 @@ function wall() {
   let next = 0, on = true;
   const paint = () => {
     if (!on) return;
-    if (!$('training').hidden) for (const c of cells) if (c.frames?.length) { draw(c.canvas, c.frames[c.at % c.frames.length], [], 0, false, true); c.at++; }
+    if (!$('training').hidden) for (const c of cells) if (c.frames?.length) { draw(c.canvas, c.frames[c.at % c.frames.length], { mini: true }); c.at++; }
     requestAnimationFrame(paint);
   };
   paint();
@@ -88,14 +99,14 @@ function wall() {
 function chart(starter, bots) {
   const X = (i) => 34 + (i * 340) / 12, Y = (v) => 226 - v * 190;
   const make = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
-  const out = [0, 0.5, 1].flatMap((v) => [make('line', { x1: 34, x2: 390, y1: Y(v), y2: Y(v), stroke: '#5a4737' }), make('text', { x: 0, y: Y(v) + 5, 'font-size': 13 }, `${v * 100}`)]);
+  const out = [0, 0.5, 1].flatMap((v) => [make('line', { x1: 34, x2: 390, y1: Y(v), y2: Y(v), stroke: '#3d6487' }), make('text', { x: 0, y: Y(v) + 5, 'font-size': 13 }, `${v * 100}`)]);
   let best = starter, path = `M${X(0)} ${Y(starter)}`;
-  out.push(make('circle', { cx: X(0), cy: Y(starter), r: 6, fill: '#f6ead9' }));
+  out.push(make('circle', { cx: X(0), cy: Y(starter), r: 6, fill: '#fff6e3' }));
   bots.forEach((b, i) => {
     best = Math.max(best, b.report.winRate); path += `H${X(i + 1)}V${Y(best)}`;
-    out.push(make('circle', { cx: X(i + 1), cy: Y(b.report.winRate), r: 5, fill: '#b3a08b' }));
+    out.push(make('circle', { cx: X(i + 1), cy: Y(b.report.winRate), r: 5, fill: '#a9c3d6' }));
   });
-  out.push(make('path', { d: path, fill: 'none', stroke: '#ff4f3d', 'stroke-width': 5 }), make('text', { x: 34, y: 254 }, `Starter ${pct(starter)}`), make('text', { x: 390, y: 254, 'text-anchor': 'end' }, `Best ${pct(best)}`));
+  out.push(make('path', { d: path, fill: 'none', stroke: '#ff5a3c', 'stroke-width': 5 }), make('text', { x: 34, y: 254 }, `Starter ${pct(starter)}`), make('text', { x: 390, y: 254, 'text-anchor': 'end' }, `Best ${pct(best)}`));
   $('chart').replaceChildren(...out);
 }
 
@@ -103,12 +114,27 @@ function chart(starter, bots) {
 function startTraining(profile) {
   const frozen = structuredClone(profile), screen = wall(), bots = [];
   let starter = 0;
+  const n = { writing: 0, written: 0, testing: 0, fights: 0, failed: 0 };
+  const stage = (id, on, text) => { $(id).classList.toggle('on', on); $(id).lastElementChild.textContent = text; };
+  const pipe = (picked = '') => {
+    stage('p-scout', false, `${frozen.decisions} of your moves measured`);
+    stage('p-create', n.writing > 0, `${n.written} bots written`);
+    stage('p-gym', n.testing > 0, `${n.fights.toLocaleString('en')} fights run`);
+    stage('p-judge', !!picked, picked || 'Picks by results, not by asking the AI');
+  };
+  pipe(); $('corner').hidden = true;
   $('toRematch').hidden = $('retry').hidden = true;
   $('trainTitle').textContent = 'Training your rival'; $('trainState').textContent = 'Testing the starter bot'; $('plan').textContent = ''; $('chart').replaceChildren();
   const words = post('/api/words', { profile: frozen }).catch(() => ({ style: null, voice: {}, leaks: [] }));
   const result = train(frozen, {
     create: (b) => post('/api/bot', b),
     onEvent(e) {
+      if (e.type === 'writing') n.writing++;
+      if (e.type === 'testing') { n.writing--; n.written++; n.testing++; }
+      if (e.type === 'bot') { n.testing--; n.fights += e.bot.report.fights; if (e.bot.report.error) n.failed++; }
+      if (e.type === 'starter') n.fights += e.bot.report.fights;
+      if (e.type === 'failed') { n.writing--; n.failed++; }
+      pipe(e.type === 'best' ? `Keeps ${e.bot.name}, repairs the best two` : '');
       if (e.type === 'starter') { starter = e.bot.report.winRate; screen.add(e.bot.report.replays); chart(starter, bots); }
       if (e.type === 'round') $('trainState').textContent = `Round ${e.round} of 3: ${e.round === 1 ? 'writing four rivals' : 'repairing the best two'}`;
       if (e.type === 'bot') { bots.push(e.bot); screen.add(e.bot.report.replays); chart(starter, bots); }
@@ -116,7 +142,7 @@ function startTraining(profile) {
     },
   });
   result.catch(() => {});
-  return { result, words, stop: screen.stop };
+  return { result, words, n, stop: screen.stop };
 }
 
 const recorded = async () => ({ ...(await (await fetch('recorded.json')).json()), recorded: true });
@@ -129,7 +155,10 @@ async function trainingScreen(profile, job) {
       run = await job.result;
       $('trainTitle').textContent = `${run.best.name} is ready`;
       $('trainState').textContent = `Wins ${pct(run.after.winRate)} of ${run.after.fights} new simulated fights against a copy of you. The starter bot won ${pct(run.before.winRate)}.`;
+      run.work = job.n;
       $('toRematch').firstChild.textContent = 'Fight your rival ';
+      const advice = (await job.words).leaks[0];
+      if (advice) { $('corner').textContent = `Coach: ${advice.text}. ${advice.drill}`; $('corner').hidden = false; speak(advice.drill); }
     } catch {
       $('trainTitle').textContent = 'Model unreachable';
       $('trainState').textContent = 'You can fight a recorded rival instead. It was trained earlier on a simulated player, not on you.';
@@ -146,11 +175,15 @@ async function trainingScreen(profile, job) {
 function report(result, run, words) {
   show('report');
   $('reportTitle').textContent = result.winner === 0 ? 'You beat your rival' : result.winner === 1 ? `${run.best.name} beat you` : 'Draw';
-  const { hits, baselineHits, total } = result.score, who = run.recorded ? 'a simulated player (recorded)' : 'a copy of you';
+  const { hits, baselineHits, total } = result.score, who = run.recorded ? 'a simulated player (recorded run)' : 'a copy of you';
   $('numbers').replaceChildren(...[
     [pct(hits, total), `of your ${total} moves predicted`], [pct(baselineHits, total), 'by always guessing your most common move'],
-    [`${pct(run.before.winRate)} to ${pct(run.after.winRate)}`, `rival's win rate against ${who}`],
   ].map(([n, t]) => { const d = el('div'); d.append(el('span', n, 'big'), el('span', t)); return d; }));
+  const line = (label, v) => { const d = el('div', '', 'line'), t = el('div', '', 'track'), i = el('i'); i.style.width = pct(v); t.append(i); d.append(el('span', label), t, el('strong', pct(v))); return d; };
+  $('proof').replaceChildren(
+    el('strong', `What the harness added: win rate against ${who}, 300 new fights each`),
+    line('Starter bot', run.before.winRate), line('AI alone, first try (average)', run.first), line('AI inside the harness', run.after.winRate),
+    el('p', run.work ? `The AI wrote ${run.work.written} bots. Plain code measured your moves, ran ${run.work.fights.toLocaleString('en')} test fights, chose the rival and made all ${total} predictions.` : `Plain code made all ${total} predictions.`, 'dim'));
   $('style').replaceChildren(...(words.style ? [el('h3', `Your play style: ${words.style.title}`), el('p', words.style.text)] : []));
   $('leaks').replaceChildren(...words.leaks.map((l) => {
     const c = el('div', '', 'card');
@@ -186,9 +219,22 @@ async function session() {
     title = opening.winner === 0 ? 'You won. I was watching.' : 'I was watching.';
     if (!profile.decisions) { $('introNote').textContent = 'You did not move, so there was nothing to learn. Try again.'; profile = await begin(); }
   }
-  const job = startTraining(profile);
+  const tip = opening && adapter.tip(profile);
   scouting(profile, title);
-  await choose({ go: $('toTraining') });
+  $('redo').hidden = !tip;
+  let chose = false;
+  if (tip) {
+    $('scoutNote').textContent = tip;
+    if (await choose({ redo: $('redo'), go: $('toTraining') }) === 'go') chose = true;
+    else {
+      profile = emptyProfile(adapter.id);
+      opening = await round({ profile, scoring: false, rival: 'Starter bot', decide: adapter.starterBot });
+      if (!profile.decisions) return;
+      scouting(profile, opening.winner === 0 ? 'You won. I was watching.' : 'I was watching.'); $('redo').hidden = true;
+    }
+  }
+  const job = startTraining(profile);
+  if (!chose) await choose({ go: $('toTraining') });
   const run = await trainingScreen(profile, job);
   const words = await job.words;
   for (;;) {
