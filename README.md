@@ -1,6 +1,6 @@
 # DayZero
 
-**Live link:** _to be added_ · **Demo video:** _to be added_
+**Live link:** _to be added_ · **Demo video (87 s):** [watch](https://github.com/carbonkid7/zeroday/blob/main/demo/DayZero-demo.mp4) or [direct file](https://github.com/carbonkid7/zeroday/raw/main/demo/DayZero-demo.mp4)
 
 `roadtoycmu` · RTY Buildathon #2 · **Track 01: A popular game** · Team **zeroday** (Venu Gopal Saini)
 
@@ -84,3 +84,5 @@ Without a key you can still play: training offers the recorded rival.
 ## Built with
 
 Built today with Claude Code. Uses the OpenAI API (`gpt-5.4-mini`), the `openai` npm package and the browser's built-in speech. The game, characters and art are original.
+
+The demo video shows the real app with a scripted player. Its narration is a computer voice, and its graphics were made with the ai-video-editor skill, ffmpeg and headless Chromium.
