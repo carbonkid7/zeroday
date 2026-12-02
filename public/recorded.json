@@ -1,0 +1,18 @@
+{
+ "note": "A real training run against a simulated player, recorded as an offline backup.",
+ "best": {
+  "name": "Kick Lure",
+  "plan": "Exploit their habit of walking forward at range and kicking at kick range by staying just outside kick range, baiting forward movement, then meeting it with precommitted kick or throw pressure when they close.",
+  "code": "function decide(state, memory) {\n  memory = memory || {};\n  var me = state.me, opp = state.opponent;\n  var d = state.distance || Math.abs((opp.x||0) - (me.x||0));\n  var can = state.canAct;\n  var meAct = me.action || 'idle', opAct = opp.action || 'idle';\n  var toward = (opp.x > me.x) ? 'forward' : 'back';\n  var away = (toward === 'forward') ? 'back' : 'forward';\n  if (memory.force && !can) return memory.force;\n  if (meAct === 'hit' || meAct === 'down' || meAct === 'guard') { memory.force = 'idle'; return 'idle'; }\n  if (!can) {\n    if (memory.force) return memory.force;\n    if (d > 180) return toward;\n    if (d > 115) return (opAct === 'idle' || opAct === 'block') ? toward : 'back';\n    if (d > 85) return 'block';\n    return opAct === 'throw' ? 'jump' : 'block';\n  }\n  if (memory.finisher) { var f = memory.finisher; memory.finisher = null; return f; }\n  if (me.health <= 18 && d < 90) { memory.force = 'jump'; return 'jump'; }\n  if (d > 180) {\n    memory.force = toward;\n    return toward;\n  }\n  if (d > 145) {\n    memory.force = 'kick';\n    return 'kick';\n  }\n  if (d > 105) {\n    memory.force = 'forward';\n    return 'forward';\n  }\n  if (d > 72) {\n    if (opAct === 'block') { memory.force = 'throw'; return 'throw'; }\n    if (opAct === 'jump') { memory.force = 'punch'; return 'punch'; }\n    memory.force = 'throw';\n    return 'throw';\n  }\n  if (opAct === 'kick') { memory.force = 'punch'; return 'punch'; }\n  if (opAct === 'throw') { memory.force = 'jump'; return 'jump'; }\n  if (opAct === 'block') { memory.force = 'throw'; return 'throw'; }\n  if (opAct === 'back') { memory.force = 'kick'; return 'kick'; }\n  if (me.health < opp.health && d < 90) { memory.force = 'throw'; return 'throw'; }\n  memory.force = 'punch';\n  return 'punch';\n}"
+ },
+ "before": {
+  "fights": 300,
+  "winRate": 0.07,
+  "margin": -40.93
+ },
+ "after": {
+  "fights": 300,
+  "winRate": 0.6883333333333334,
+  "margin": 5.246666666666667
+ }
+}

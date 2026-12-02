@@ -22,6 +22,27 @@ function groups(key, previous) {
 
 export const emptyProfile = (game) => ({ version: 1, game, decisions: 0, groups: {}, situations: {}, holds: {}, gaps: {} });
 
+// Rebuilds a profile from known keys and whole numbers only. Used for loaded
+// files and for everything the server receives: names, notes or instructions
+// hidden in a profile are dropped here.
+const PART = /^[a-z]{0,12}(?:>[a-z]{1,12})?(?:\|[a-z]{1,12}){0,3}$/;
+export function cleanProfile(raw, adapter) {
+  const table = (t, allowed) => {
+    const out = {};
+    for (const [k, row] of Object.entries(t ?? {}).slice(0, 3000)) {
+      if (!PART.test(k) || !row || typeof row !== 'object') continue;
+      for (const [m, n] of Object.entries(row)) if (allowed(m) && Number.isInteger(n) && n > 0 && n < 1e6) (out[k] ??= {})[m] = n;
+    }
+    return out;
+  };
+  const isMove = (m) => adapter.moves.includes(m), isBucket = (b) => /^\d{1,2}$/.test(b) && b < BUCKETS.length;
+  const out = { ...emptyProfile(adapter.id), groups: table(raw?.groups, isMove), situations: table(raw?.situations, isMove),
+    holds: table(raw?.holds, isBucket), gaps: table(raw?.gaps, isBucket) };
+  out.decisions = total(out.groups['']);
+  if (!out.decisions || raw.game !== adapter.id) throw new Error('This is not a saved DayZero profile.');
+  return out;
+}
+
 export function record(profile, d) {
   profile.decisions++;
   for (const g of groups(d.key, d.previous)) bump(profile.groups, g, d.move);
@@ -152,9 +173,9 @@ export function habits(profile, adapter, limit = 5, minimum = 5) {
     if (!when || n < minimum) continue;
     for (const [move, count] of Object.entries(row)) {
       const share = count / n, usual = overall[move] / profile.decisions;
-      if (share < 0.3 || share <= usual) continue;
+      if (count < 3 || share < 0.3 || share <= usual) continue;
       found.push({ when, move, share, usual, count, total: n, weight: (share - usual) * Math.sqrt(n),
-        text: `${when}, you ${move} ${Math.round(share * 100)}% of the time` });
+        text: `${when}, you ${adapter.say(move)} ${Math.round(share * 100)}% of the time` });
     }
   }
   found.sort((a, b) => b.weight - a.weight);

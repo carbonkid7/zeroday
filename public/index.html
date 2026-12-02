@@ -19,7 +19,11 @@
     <div><dt><kbd>K</kbd></dt><dd>Kick: slow, long</dd></div>
     <div><dt><kbd>L</kbd></dt><dd>Throw: beats block</dd></div>
   </dl>
-  <button id="start">Fight <kbd>Enter</kbd></button>
+  <div class="row">
+    <button id="start">Fight <kbd>Enter</kbd></button>
+    <label class="quiet">Load profile<input id="load" type="file" accept=".json,application/json"></label>
+  </div>
+  <p id="introNote" class="dim">It records only which moves you make. Nothing about you.</p>
 </section>
 
 <section id="fight" class="screen" hidden>
@@ -36,10 +40,33 @@
   </footer>
 </section>
 
-<section id="after" class="screen" hidden>
-  <h2 id="afterTitle"></h2>
-  <div id="afterBody"></div>
-  <button id="next"></button>
+<section id="scouting" class="screen" hidden>
+  <h2 id="scoutTitle"></h2>
+  <div id="habits" class="cards"></div>
+  <p id="scoutNote" class="dim"></p>
+  <button id="toTraining">Watch it train <kbd>Enter</kbd></button>
+</section>
+
+<section id="training" class="screen" hidden>
+  <header class="split"><h2 id="trainTitle">Training your rival</h2><p id="trainState" class="dim"></p></header>
+  <div class="lab">
+    <div id="wall"></div>
+    <aside>
+      <p class="dim">Rival's win rate against a copy of you</p>
+      <svg id="chart" viewBox="0 0 400 260" role="img" aria-label="Win rate of each bot"></svg>
+      <p id="plan"></p>
+    </aside>
+  </div>
+  <div class="row"><button id="toRematch" hidden>Fight your rival <kbd>Enter</kbd></button><button id="retry" class="quiet" hidden>Try again</button></div>
+</section>
+
+<section id="report" class="screen" hidden>
+  <h2 id="reportTitle"></h2>
+  <div id="numbers" class="pair"></div>
+  <div id="style"></div>
+  <div id="leaks" class="cards"></div>
+  <details><summary>First bot and final bot</summary><div class="codes"><pre id="code0"></pre><pre id="code1"></pre></div></details>
+  <div class="row"><button id="again">Rematch <kbd>Enter</kbd></button><button id="save" class="quiet">Save my profile</button><button id="restart" class="quiet">New player</button></div>
 </section>
 <script type="module" src="main.js"></script>
 </body>

@@ -64,7 +64,7 @@ export function playRound({ adapter, canvas, keys, seed, bot, watcher, onTick })
 
 const VIEW_H = 400, FLOOR = 340;
 
-export function draw(canvas, s, sparks = [], countdown = 0, over = false) {
+export function draw(canvas, s, sparks = [], countdown = 0, over = false, mini = false) {
   const c = canvas.getContext('2d'), dpr = devicePixelRatio || 1;
   const w = canvas.clientWidth * dpr, h = canvas.clientHeight * dpr;
   if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = w; canvas.height = h; }
@@ -82,6 +82,10 @@ export function draw(canvas, s, sparks = [], countdown = 0, over = false) {
     c.beginPath();
     for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; c.moveTo(p.x + Math.cos(a) * r * 0.5, FLOOR - p.y + Math.sin(a) * r * 0.5); c.lineTo(p.x + Math.cos(a) * r, FLOOR - p.y + Math.sin(a) * r); }
     c.stroke(); c.globalAlpha = 1;
+  }
+  if (mini) {
+    s.f.forEach((f, i) => { c.fillStyle = i ? '#ff4f3d' : '#ffb224'; const len = f.hp * 4.4; c.fillRect(i ? ARENA - 30 - len : 30, 20, len, 26); });
+    return;
   }
   const word = countdown > 25 ? 'Ready' : countdown > 0 ? 'Fight' : over ? (s.f[0].hp <= 0 || s.f[1].hp <= 0 ? 'K.O.' : 'Time') : '';
   if (word) { c.fillStyle = '#f6ead9'; c.textAlign = 'center'; c.font = '800 90px "Avenir Next Condensed", "Arial Narrow", sans-serif'; c.fillText(word, ARENA / 2, 130); }

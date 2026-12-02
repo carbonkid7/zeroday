@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dayzero
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server.js
+    envVars:
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: LLM_MODEL, value: gpt-5.4-mini }
+      - { key: DAILY_CALLS, value: "3000" }
+      - { key: OPENAI_API_KEY, sync: false }

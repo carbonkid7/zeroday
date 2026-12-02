@@ -2,8 +2,9 @@
 // lost health. Pure code, shared by the worker and the tests.
 import { fight, makeClone, seeded } from './scout.js';
 
-export function trial(adapter, decide, profile, { fights = 100, seed = 1 } = {}) {
+export function trial(adapter, decide, profile, { fights = 100, seed = 1, record = 0 } = {}) {
   const taken = {}, dealt = {};
+  const replays = [];
   let wins = 0, draws = 0, margin = 0, error = null;
   for (let i = 0; i < fights && !error; i++) {
     const clone = makeClone(profile, adapter, seeded(seed * 7919 + i));
@@ -16,7 +17,9 @@ export function trial(adapter, decide, profile, { fights = 100, seed = 1 } = {})
         return move;
       } catch (e) { error ??= String(e?.message ?? e).slice(0, 200); return adapter.rest; }
     };
+    const frames = i < record ? [] : null;
     const r = fight(adapter, seed * 104729 + i, (v) => (foe = v, clone(v)), bot, null, (s) => {
+      if (frames && s.tick % 2 === 0) frames.push({ tick: s.tick, f: s.f.map(({ x, y, dir, hp, act, t }) => ({ x, y, dir, hp, act, t })) });
       const now = adapter.observe(s, 1), then = adapter.observe(s, 0);
       const note = (table, loss, hitter, victim) => {
         if (loss <= 0) return;
@@ -26,6 +29,7 @@ export function trial(adapter, decide, profile, { fights = 100, seed = 1 } = {})
       note(taken, me.me.health - now.me.health, foe, me);
       note(dealt, foe.me.health - then.me.health, me, foe);
     });
+    if (frames) replays.push(frames);
     if (r.winner === 1) wins++; else if (r.winner === null) draws++;
     margin += r.health[1] - r.health[0];
   }
@@ -34,7 +38,7 @@ export function trial(adapter, decide, profile, { fights = 100, seed = 1 } = {})
     .map(([k, v]) => `- ${k}: ${v.times} times, ${v.health} health`).join('\n') || '- none';
   const winRate = (wins + draws / 2) / fights;
   margin /= fights;
-  return { fights, winRate, margin, error: null,
+  return { fights, winRate, margin, error: null, replays,
     text: `Win rate ${Math.round(winRate * 100)}%. Average health lead at the end: ${margin.toFixed(1)}.
 Health you lost (their move vs what you were doing):\n${list(taken)}\nHealth you took (your move vs what they were doing):\n${list(dealt)}` };
 }

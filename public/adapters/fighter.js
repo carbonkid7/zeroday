@@ -45,8 +45,8 @@ export function situationKey(v) {
 // Plain words for parts of a situationKey. Null means not worth mentioning.
 const WORDS = {
   close: 'up close', mid: 'at kicking range', far: 'from far away', hurt: 'when hurt', cornered: 'when cornered',
-  waiting: 'when they stand still', approaching: 'when they walk in', retreating: 'when they back off',
-  blocking: 'when they block', airborne: 'when they jump', attacking: 'when they attack', stunned: 'after they get hit',
+  waiting: 'when your opponent waits', approaching: 'when your opponent walks in', retreating: 'when your opponent backs off',
+  blocking: 'when your opponent blocks', airborne: 'when your opponent jumps', attacking: 'when you are attacked', stunned: 'after you land a hit',
 };
 export function phrase(parts) {
   const words = parts.map((p) => WORDS[p]);
@@ -54,6 +54,10 @@ export function phrase(parts) {
   const text = words.join(' ');
   return text[0].toUpperCase() + text.slice(1);
 }
+
+// How each move reads after "you" or "you'll".
+const SAY = { idle: 'wait', forward: 'walk forward', back: 'back off' };
+export const say = (move) => SAY[move] ?? move;
 
 export function describe() {
   const a = sim.ATTACKS;

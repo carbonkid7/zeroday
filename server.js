@@ -1,11 +1,13 @@
-// Local server. Serves the page on 127.0.0.1 only. Model calls will live here
-// too, so the API key never reaches the browser.
+// Serves the page and makes the model calls, so the API key never reaches the
+// browser. Listens on 127.0.0.1 unless HOST is set (for hosting).
 import http from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as adapter from './public/adapters/fighter.js';
+import { cleanProfile } from './public/scout.js';
 import { createBot } from './creator.js';
+import { writeWords } from './words.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -19,21 +21,18 @@ const HEADERS = {
 // AI-written bots run only in this worker: eval allowed, no network at all.
 const WORKER = { ...HEADERS, 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'" };
 
-// Rebuilds the profile from known keys and whole numbers only, so nothing a
-// visitor types can reach the model through it.
-const PART = /^[a-z]{0,12}(?:>[a-z]{1,12})?(?:\|[a-z]{1,12}){0,3}$/;
-function cleanProfile(p) {
-  const table = (t) => {
-    const out = {};
-    for (const [k, row] of Object.entries(t ?? {}).slice(0, 2000)) {
-      if (!PART.test(k)) continue;
-      for (const [m, n] of Object.entries(row)) if (adapter.moves.includes(m) && Number.isInteger(n) && n > 0 && n < 1e5) (out[k] ??= {})[m] = n;
-    }
-    return out;
-  };
-  const groups = table(p?.groups), decisions = Object.values(groups[''] ?? {}).reduce((a, b) => a + b, 0);
-  if (!decisions) throw new Error('empty profile');
-  return { decisions, groups, situations: table(p.situations) };
+// Stops strangers draining the API key once this is public. Judges may share
+// one venue address, so the per-address limit is generous.
+const LOCAL = !process.env.HOST;
+const PER_ADDRESS = 400, PER_DAY = Number(process.env.DAILY_CALLS) || 3000, WINDOW = 10 * 60_000;
+let calls = new Map(), today = '', used = 0;
+setInterval(() => { calls = new Map(); }, WINDOW).unref();
+function allowed(req) {
+  const day = new Date().toISOString().slice(0, 10);
+  if (day !== today) { today = day; used = 0; }
+  const who = LOCAL ? 'local' : String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0];
+  const n = (calls.get(who) ?? 0) + 1; calls.set(who, n);
+  return n <= PER_ADDRESS && ++used <= PER_DAY;
 }
 
 async function body(req, limit = 2_000_000) {
@@ -47,21 +46,24 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     // Keeps test rounds in data/ (git-ignored) so the predictor can be checked on real play.
-    if (req.method === 'POST' && url.pathname === '/api/test-log') {
+    if (LOCAL && req.method === 'POST' && url.pathname === '/api/test-log') {
       if (req.headers['content-type'] !== 'application/json') return send(415, 'text/plain', 'json only');
       const data = await body(req);
       await mkdir(path.join(ROOT, 'data'), { recursive: true });
       await writeFile(path.join(ROOT, 'data', `test-${Date.now()}.json`), JSON.stringify(data));
       return send(200, 'application/json', '{"saved":true}');
     }
-    if (req.method === 'POST' && url.pathname === '/api/bot') {
-      if (req.headers['content-type'] !== 'application/json') return send(415, 'text/plain', 'json only');
-      const b = await body(req, 300_000);
-      const previous = b.previous && { code: String(b.previous.code).slice(0, 7000), report: { fights: Number(b.previous.report?.fights) || 0, text: String(b.previous.report?.text).slice(0, 2500) } };
-      const timeout = Math.min(25_000, Math.max(1000, Number(b.timeout) || 25_000));
-      const profile = cleanProfile(b.profile);
-      try { return send(200, 'application/json', JSON.stringify(await createBot({ adapter, profile, angle: Number(b.angle) || 0, previous, options: { timeout } }))); }
-      catch (e) { console.error('bot:', e.message); return send(502, 'application/json', JSON.stringify({ error: e.message })); }
+    if (req.method === 'POST' && (url.pathname === '/api/bot' || url.pathname === '/api/words')) {
+      const json = (code, data) => send(code, 'application/json', JSON.stringify(data));
+      if (req.headers['content-type'] !== 'application/json') return json(415, { error: 'json only' });
+      if (!allowed(req)) return json(429, { error: 'Too many requests right now.' });
+      const b = await body(req, 300_000), profile = cleanProfile(b.profile, adapter);
+      try {
+        if (url.pathname === '/api/words') return json(200, await writeWords({ adapter, profile }));
+        const previous = b.previous && { code: String(b.previous.code).slice(0, 7000), report: { fights: Number(b.previous.report?.fights) || 0, text: String(b.previous.report?.text).slice(0, 2500) } };
+        const timeout = Math.min(25_000, Math.max(1000, Number(b.timeout) || 25_000));
+        return json(200, await createBot({ adapter, profile, angle: Number(b.angle) || 0, previous, options: { timeout } }));
+      } catch (e) { console.error(url.pathname, e.message); return json(502, { error: e.message }); }
     }
     if (req.method !== 'GET') return send(405, 'text/plain', 'not allowed');
     const file = path.join(PUBLIC, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
@@ -71,4 +73,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     send(e.code === 'ENOENT' || e.code === 'EISDIR' ? 404 : 400, 'text/plain', 'not found');
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`DayZero: http://127.0.0.1:${PORT}`));
+}).listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`DayZero: http://127.0.0.1:${PORT}`));
