@@ -1,4 +1,5 @@
-// Mind (play-style card), Voice (trash talk) and Coach (leaks and drills).
+// Mind (play-style card) and Voice (trash talk). Coaching is not written by the
+// model: the Gym tests it (see advise in public/gym.js).
 // The model only writes sentences. Every number on screen comes from Scout, so
 // any answer containing digits is rejected.
 import { ask } from './llm.js';
@@ -25,22 +26,15 @@ export async function writeWords({ adapter, profile, options }) {
   const unused = adapter.moves.filter((m) => m !== adapter.rest && adapter.say(m) === m && !profile.groups[''][m]);
   const invented = (text) => { const m = unused.find((u) => new RegExp(`\\b${u}`, 'i').test(text)); return m && `the player never used ${m}, so do not mention it`; };
   const options_ = adapter.moves.filter((m) => m !== adapter.rest);
-  const [style, voice, coach] = await Promise.allSettled([
-    ask(`${base}\nWrite a play-style card. Reply with only JSON: {"title": "two or three word name for this play style", "text": "two sentences describing how they play, written to the player as you"}`,
+  const [style, voice] = await Promise.allSettled([
+    ask(`${base}\nWrite a play-style card. Reply with only JSON: {"title": "two or three word name for this play style", "text": "one sentence of at most sixteen words on how they play, written to the player as you"}`,
       (d) => firstProblem([d.title, d.text]) ?? invented(`${d.title} ${d.text}`), options),
     ask(`${base}\nYou voice a cocky but friendly rival. Write one spoken line of under nine words for each move, said just after you correctly predicted that move. Reply with only JSON: {${options_.map((m) => `"${m}": "..."`).join(', ')}}`,
       (d) => firstProblem(options_.map((m) => d[m])), options),
-    found.length ? ask(`${base}\nYou are the coach. In every habit above, "you" is the player you are coaching, and the named move is what the player does. Explain how the opponent beats that move, using only the game rules given. Pick up to three habits that an opponent could punish most. Reply with only JSON: {"leaks": [{"habit": <its number in the list>, "why": "one sentence on how an opponent punishes it", "drill": "one sentence on what to practise"}]}. Write to the player as you.`,
-      (d) => {
-        if (!Array.isArray(d.leaks) || !d.leaks.length || d.leaks.length > 3) return 'leaks must be a list of one to three';
-        if (new Set(d.leaks.map((l) => l.habit)).size !== d.leaks.length || d.leaks.some((l) => !found[l.habit])) return 'each habit must be a different number from the list';
-        return firstProblem(d.leaks.flatMap((l) => [l.why, l.drill]));
-      }, options) : { leaks: [] },
   ]);
-  for (const r of [style, voice, coach]) if (r.status === 'rejected') console.error('words:', r.reason.message);
+  for (const r of [style, voice]) if (r.status === 'rejected') console.error('words:', r.reason.message);
   return {
     style: style.value ? { title: style.value.title, text: style.value.text } : null,
     voice: voice.value ?? {},
-    leaks: (coach.value?.leaks ?? []).map((l) => { const h = found[l.habit]; return { when: h.when, move: h.move, share: h.share, text: h.text, count: h.count, total: h.total, why: l.why, drill: l.drill }; }),
   };
 }

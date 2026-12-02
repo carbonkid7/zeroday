@@ -16,7 +16,7 @@ Players of 1v1 games lose to their own habits, and those are hard to see from th
 2. See your measured habits, with sample counts.
 3. Watch rivals get written, tested and repaired.
 4. Fight the best one while it predicts each move before you make it.
-5. Get a play-style card, your top leaks with drills, and a profile you can save and reload.
+5. Get up to three fixes (stop this move, do that one), each tested in simulated fights, and a profile you can save and reload.
 
 Keys: `A` `D` move, `W` jump, `S` block, `J` punch, `K` kick, `L` throw. Arrow keys with `Z` `X` `C` also work. Needs a keyboard.
 
@@ -38,6 +38,7 @@ Only the Creator and the text writers use an AI model. Prediction, testing and s
 - The final win rate comes from 300 new fights that weren't used to choose the bot.
 - The model writes sentences and never numbers. Answers containing digits are rejected, and so is a play-style card that mentions a move you never made.
 - The server rebuilds each profile from known keys and whole numbers, limits request rates, and keeps the API key away from the browser.
+- Coaching advice isn't written by the model. Code tries every other move in place of a habit, then re-measures the best one on new fights. Swaps that gain under 2 health are dropped.
 - If the model is unreachable, the game offers a recorded rival and labels it as recorded.
 
 ## Does the harness matter, or is it just the model?

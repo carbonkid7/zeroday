@@ -58,6 +58,7 @@ export function phrase(parts) {
 
 // How each move reads after "you" or "you'll".
 const SAY = { idle: 'wait', forward: 'walk forward', back: 'back off' };
+export const keys = { punch: 'J', kick: 'K', throw: 'L', block: 'S', jump: 'W' };
 export const say = (move) => SAY[move] ?? move;
 
 export function describe() {

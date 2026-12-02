@@ -117,8 +117,10 @@ export class Watcher {
   }
 }
 
-// A bot that plays like the profile. rng must be seeded by the caller.
-export function makeClone(profile, adapter, rng) {
+// A bot that plays like the profile. rng must be seeded by the caller. `swap`
+// breaks one habit: in that situation it plays `instead` where it would have
+// played `move`. The Gym uses this to test advice.
+export function makeClone(profile, adapter, rng, swap = null) {
   const pick = (row, fallback) => {
     const n = total(row);
     if (!n) return fallback;
@@ -143,8 +145,9 @@ export function makeClone(profile, adapter, rng) {
     if (pending) return pending;
     if (hold-- > 0) return previous;
     if (wait-- > 0) return adapter.rest;
-    const p = distribution(profile, adapter, adapter.situationKey(view), previous);
-    pending = pick(p, adapter.rest);
+    const key = adapter.situationKey(view);
+    pending = pick(distribution(profile, adapter, key, previous), adapter.rest);
+    if (swap && pending === swap.move && swap.parts.every((x) => key.split('|').includes(x))) pending = swap.instead;
     if (pending === view.me.action) { // already doing it: keep holding
       pending = null; hold = ticks(profile.holds[previous], 12); wait = ticks(profile.gaps.all, 10);
       return previous;
@@ -174,7 +177,7 @@ export function habits(profile, adapter, limit = 5, minimum = 5) {
     for (const [move, count] of Object.entries(row)) {
       const share = count / n, usual = overall[move] / profile.decisions;
       if (count < 3 || share < 0.3 || share <= usual) continue;
-      found.push({ when, move, share, usual, count, total: n, weight: (share - usual) * Math.sqrt(n),
+      found.push({ parts: label.split('|'), when, move, share, usual, count, total: n, weight: (share - usual) * Math.sqrt(n),
         text: `${when}, you ${adapter.say(move)} ${Math.round(share * 100)}% of the time` });
     }
   }

@@ -3,7 +3,7 @@ import * as adapter from './adapters/fighter.js';
 import { Keyboard, playRound } from './game.js';
 import { draw, portrait, MOVE_COLOR } from './art.js';
 import { Watcher, emptyProfile, cleanProfile, habits } from './scout.js';
-import { train, liveBot } from './trainer.js';
+import { train, liveBot, coach } from './trainer.js';
 
 const $ = (id) => document.getElementById(id);
 const keys = new Keyboard();
@@ -92,7 +92,7 @@ function habitCard(h, ...more) {
   c.append(canvas, top, el('div', h.when, 'when'), ...more);
   return c;
 }
-const actOut = (box, tick) => { for (const c of box.querySelectorAll('canvas')) portrait(c, c.dataset.move, tick, calm); };
+const actOut = (box, tick) => { for (const c of box.querySelectorAll('canvas')) portrait(c, c.dataset.move, tick, calm || !!c.dataset.color, c.dataset.color); };
 
 function scouting(profile, title) {
   show('scouting');
@@ -146,7 +146,7 @@ function startTraining(profile) {
   pipe(); $('corner').hidden = true;
   $('toRematch').hidden = $('retry').hidden = true;
   $('trainTitle').textContent = 'Training your rival'; $('trainState').textContent = 'Testing the starter bot'; $('plan').textContent = ''; $('chart').replaceChildren();
-  const words = post('/api/words', { profile: frozen }).catch(() => ({ style: null, voice: {}, leaks: [] }));
+  const words = post('/api/words', { profile: frozen }).catch(() => ({ style: null, voice: {} }));
   const result = train(frozen, {
     create: (b) => post('/api/bot', b),
     onEvent(e) {
@@ -178,14 +178,21 @@ async function trainingScreen(profile, job) {
       $('trainState').textContent = `Wins ${pct(run.after.winRate)} of ${run.after.fights} new simulated fights against a copy of you. The starter bot won ${pct(run.before.winRate)}.`;
       run.work = job.n;
       $('toRematch').firstChild.textContent = 'Fight your rival ';
-      const advice = (await job.words).leaks[0];
-      if (advice) { $('corner').textContent = `Coach: ${advice.text}. ${advice.drill}`; $('corner').hidden = false; speak(advice.drill); }
     } catch {
       $('trainTitle').textContent = 'Model unreachable';
       $('trainState').textContent = 'You can fight a recorded rival instead. It was trained earlier on a simulated player, not on you.';
       $('toRematch').firstChild.textContent = 'Fight the recorded rival '; $('retry').hidden = false;
     }
     $('toRematch').hidden = false;
+    if (run) {
+      run.advice = coach(run.best.code, structuredClone(profile), habits(profile, adapter, 6));
+      const job_ = job;
+      run.advice.then(([a]) => {
+        if (!a || $('training').hidden || job_ !== job) return;
+        const tip = `${a.when}, don't ${adapter.say(a.move)}. ${adapter.say(a.instead)[0].toUpperCase() + adapter.say(a.instead).slice(1)} instead.`;
+        $('corner').textContent = `Coach: ${tip}`; $('corner').hidden = false; speak(tip);
+      });
+    }
     const pick = await choose({ go: $('toRematch'), retry: $('retry') });
     job.stop();
     if (pick === 'go') return run ?? recorded();
@@ -193,7 +200,22 @@ async function trainingScreen(profile, job) {
   }
 }
 
-function report(result, run, words) {
+// One habit to break: the move to stop, the move to do, and the measured gain.
+function fixCard(a) {
+  const card = el('article', '', 'fix'), swap = el('div', '', 'swap'), gain = el('div', '', 'gain');
+  const side = (tag, move, cls, color) => {
+    const d = el('div', '', cls), canvas = el('canvas'), name = el('strong', adapter.say(move));
+    canvas.dataset.move = move; canvas.dataset.color = color;
+    if (cls === 'do' && adapter.keys[move]) name.append(el('kbd', adapter.keys[move]));
+    d.append(el('em', tag), canvas, name); return d;
+  };
+  swap.append(side('STOP', a.move, 'stop', '#ff6a5f'), side('DO THIS', a.instead, 'do', '#3fd08a'));
+  gain.append(el('b', `+${Math.round(a.gain)} health`), el('span', `per fight, tested on a copy of you in ${a.fights} fights`));
+  card.append(el('h3', a.when), swap, gain);
+  return card;
+}
+
+function report(result, run, words, advice) {
   show('report');
   const won = result.winner === 0, draw_ = result.winner === null, name = run.best.name;
   $('report').classList.toggle('won', won);
@@ -219,13 +241,14 @@ function report(result, run, words) {
     line('Starter bot', run.before.winRate, '#a9c3d6'), line('AI alone, first-try average', run.first, '#ff8a3c'), line('AI inside the harness', run.after.winRate, '#6ff0c2'),
     el('p', `Win rate against ${run.recorded ? 'a simulated player (recorded run)' : 'a copy of you'}, 300 new fights each. ${run.work ? `The AI wrote ${run.work.written} bots. Code ran ${run.work.fights.toLocaleString('en')} test fights and picked the winner.` : ''}`, 'dim small'));
 
-  $('style').replaceChildren(...(words.style ? [el('h3', words.style.title), el('p', words.style.text)] : []));
-  $('leaks').replaceChildren(...words.leaks.map((l) => habitCard(l, el('div', `${l.count} of ${l.total} times`, 'dim small'), el('p', l.why), el('p', `Drill: ${l.drill}`, 'drill'))));
+  $('fixTitle').textContent = advice.length ? `${advice.length} ${advice.length === 1 ? 'habit' : 'habits'} to change` : 'No single fix found';
+  $('style').replaceChildren(...(words.style ? [el('b', `${words.style.title}. `), words.style.text] : []));
+  $('fixes').replaceChildren(...(advice.length ? advice.map(fixCard) : [el('p', 'Swapping one habit did not clearly help a copy of you against this rival. Mix up your moves and try again.', 'dim')]));
   $('code0').textContent = adapter.starterBot.toString(); $('code1').textContent = run.best.code;
 
   const pose = (i) => (draw_ ? 'idle' : result.winner === i ? 'win' : 'down');
   const f = [0, 1].map((i) => ({ x: i ? 790 : 610, y: 0, dir: i ? -1 : 1, act: pose(i), t: 0, hp: result.health[i] }));
-  animate('report', (tick) => { draw($('podium'), { tick: calm ? 0 : tick, f }, { hero: true }); actOut($('leaks'), tick); });
+  animate('report', (tick) => { draw($('podium'), { tick: calm ? 0 : tick, f }, { hero: true }); actOut($('fixes'), tick); });
 }
 
 function save(profile) {
@@ -272,11 +295,12 @@ async function session() {
   if (!chose) await choose({ go: $('toTraining') });
   const run = await trainingScreen(profile, job);
   const words = await job.words;
+  const advice = run.advice ?? coach(run.best.code, structuredClone(profile), habits(profile, adapter, 6));
   for (;;) {
     const bot = await liveBot(run.best.code);
     const result = await round({ profile, scoring: true, rival: run.recorded ? `${run.best.name} (recorded)` : run.best.name, decide: bot.decide, voice: words.voice });
     bot.close();
-    report(result, run, words);
+    report(result, run, words, await advice);
     if (location.hostname === '127.0.0.1') post('/api/test-log', { rounds: [opening, result], before: run.before.winRate, after: run.after.winRate, recorded: !!run.recorded }).catch(() => {});
     for (;;) {
       const pick = await choose({ again: $('again'), save: $('save'), restart: $('restart') });

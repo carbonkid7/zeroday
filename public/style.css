@@ -38,8 +38,7 @@ button kbd { font-size: .6em; vertical-align: middle; margin-left: .5em; }
 #wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6vw; } #wall canvas { width: 100%; aspect-ratio: 5 / 2.3; background: var(--panel); }
 #chart { width: 100%; } #chart text { fill: var(--ink); font-size: 17px; font-weight: 700; }
 #plan { margin-top: .6em; font-size: .9em; }
-#report { justify-content: flex-start; } #report .big { font-size: 4em; } #style { max-width: 44em; } #style h3 { font-size: 1.4em; }
-details summary { cursor: pointer; color: var(--dim); } .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; } pre { background: var(--panel); padding: 1em; overflow: auto; max-height: 50vh; font-size: .55em; margin-top: 1em; }
+#report { justify-content: flex-start; } #report .big { font-size: 4em; } details summary { cursor: pointer; color: var(--dim); } .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; } pre { background: var(--panel); padding: 1em; overflow: auto; max-height: 50vh; font-size: .55em; margin-top: 1em; }
 @media (max-width: 900px) { .lab, .codes { grid-template-columns: 1fr; } }
 
 #habits { grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); } #habits .card { display: flex; flex-direction: column; } #habits .card > :first-child { flex: 1; }
@@ -76,10 +75,19 @@ details summary { cursor: pointer; color: var(--dim); } .codes { display: grid; 
 #tape span { font-size: .68em; font-weight: 800; text-transform: uppercase; padding: .28em .6em; border-radius: .25em; border: 2px solid #3d6487; color: var(--dim); animation: pop .25s both; } #tape .hit { background: var(--c); border-color: var(--c); color: #0f2740; }
 #proof { display: grid; gap: .35em; align-content: space-between; } #proof .line { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .25em 1em; } #proof .line strong { font: 800 1.7em/1 "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif; color: var(--c); }
 #proof .track { grid-column: 1 / -1; height: 1em; background: var(--bg); transform: skewX(-18deg); margin-inline: .2em; } #proof .track i { display: block; height: 100%; background: var(--c); animation: fill .9s .3s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; -webkit-mask: repeating-linear-gradient(90deg, #000 0 .62em, transparent .62em .8em); mask: repeating-linear-gradient(90deg, #000 0 .62em, transparent .62em .8em); }
-#style { max-width: none; display: grid; grid-template-columns: auto 1fr; gap: 1.4em; align-items: center; } #style h3 { color: var(--you); font-size: 2.3em; max-width: 9em; } #style p { font-size: .9em; max-width: 52em; }
 .card { padding: 0 0 1em; border-top: 0; overflow: hidden; } .card canvas { display: block; width: 100%; height: 8em; } .card > :not(canvas) { margin-inline: 18px; }
 .card .top { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5em; margin-top: .6em; } .card .top .big, #report .card .big { font-size: 2.9em; margin: 0; color: var(--c); } .card .top b { font-size: 1.15em; } .card .when { font-weight: 700; }
-.card .drill { border-left: 5px solid var(--c); padding-left: .7em; } #habits .card > :first-child { flex: none; } #habits canvas { height: 7em; }
+#habits .card > :first-child { flex: none; } #habits canvas { height: 7em; }
 @keyframes slam { from { transform: scale(2.2) rotate(-6deg); opacity: 0; } } @keyframes pop { from { transform: scale(0); } } @keyframes fill { from { transform: scaleX(0); } }
-@media (max-width: 900px) { .board, #style { grid-template-columns: 1fr; } #verdict { width: 100%; } }
+@media (max-width: 900px) { .board { grid-template-columns: 1fr; } #verdict { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* Fixes: red is what to stop, green is what to do */
+#fixHead { align-items: center; margin-bottom: -.8vh; } #fixTitle { font-size: clamp(34px, 4vw, 70px); } #style { font-size: .8em; max-width: 30em; } #style b { color: var(--you); }
+#fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 1.4vw; }
+.fix { background: #fff6e3; color: #14213a; border-radius: .4em; overflow: hidden; display: flex; flex-direction: column; } .fix h3 { font: 800 1.15em/1.2 "Avenir Next", system-ui, sans-serif; padding: .55em .8em; flex: 1; }
+.swap { display: grid; grid-template-columns: 1fr 1fr; } .swap div { position: relative; padding-bottom: .5em; text-align: center; background: #e5352b; color: #fff; } .swap .do { background: #12a15e; } .swap canvas { display: block; width: 100%; height: 6.2em; }
+.swap em { display: block; font: 900 1em/1.7 "Avenir Next", system-ui, sans-serif; letter-spacing: .04em; }
+.swap strong { display: block; font: 800 1.5em/1.2 "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif; text-transform: uppercase; margin-top: .25em; } .swap kbd { font-size: .6em; vertical-align: middle; margin-left: .35em; background: #fff; color: #0b7a46; border-color: #fff; }
+.gain { display: flex; align-items: center; gap: .6em; padding: .45em .8em; font-size: .75em; line-height: 1.25; } .gain b { font: 800 2.5em/1 "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif; color: #0b7a46; white-space: nowrap; }
+#corner { background: #12a15e; color: #fff; font-size: 1.1em; }

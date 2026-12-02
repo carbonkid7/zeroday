@@ -2,12 +2,12 @@
 // lost health. Pure code, shared by the worker and the tests.
 import { fight, makeClone, seeded } from './scout.js';
 
-export function trial(adapter, decide, profile, { fights = 100, seed = 1, record = 0 } = {}) {
+export function trial(adapter, decide, profile, { fights = 100, seed = 1, record = 0, swap = null } = {}) {
   const taken = {}, dealt = {};
   const replays = [];
   let wins = 0, draws = 0, margin = 0, error = null;
   for (let i = 0; i < fights && !error; i++) {
-    const clone = makeClone(profile, adapter, seeded(seed * 7919 + i));
+    const clone = makeClone(profile, adapter, seeded(seed * 7919 + i), swap);
     let me, foe; // the bot's and the clone's own view before this tick
     const bot = (view, memory) => {
       me = view;
@@ -41,4 +41,20 @@ export function trial(adapter, decide, profile, { fights = 100, seed = 1, record
   return { fights, winRate, margin, error: null, replays,
     text: `Win rate ${Math.round(winRate * 100)}%. Average health lead at the end: ${margin.toFixed(1)}.
 Health you lost (their move vs what you were doing):\n${list(taken)}\nHealth you took (your move vs what they were doing):\n${list(dealt)}` };
+}
+
+// Coach: for each habit, tries every other move in its place and keeps the one
+// that helps the player's copy most against this rival. The size of the gain is
+// measured again on new fights, and swaps that don't hold up are dropped.
+export function advise(adapter, decide, profile, found, { search = 60, confirm = 200 } = {}) {
+  const lead = (swap, fights, seed) => -trial(adapter, decide, profile, { fights, seed, swap }).margin;
+  const before = lead(null, confirm, 12), out = [];
+  for (const h of found) {
+    const options = adapter.moves.filter((m) => m !== adapter.rest && m !== h.move)
+      .map((instead) => ({ instead, score: lead({ ...h, instead }, search, 11) })).sort((a, b) => b.score - a.score);
+    const instead = options[0].instead, gain = lead({ ...h, instead }, confirm, 12) - before;
+    if (gain >= 2) out.push({ ...h, instead, gain, fights: confirm });
+  }
+  out.sort((a, b) => b.gain - a.gain);
+  return out.filter((a, i) => out.findIndex((b) => b.when === a.when) === i).slice(0, 3); // one per situation
 }

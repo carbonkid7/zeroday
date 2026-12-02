@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../public/adapters/fighter.js';
 import * as sim from '../public/sim.js';
-import { Watcher, emptyProfile, fight, makeClone, seeded } from '../public/scout.js';
+import { Watcher, emptyProfile, fight, makeClone, seeded, habits } from '../public/scout.js';
+
+import { advise } from '../public/gym.js';
 
 const random = (seed) => { const r = seeded(seed); let m = 'idle', n = 0; return () => { if (n-- <= 0) { m = game.moves[Math.floor(r() * 8)]; n = 8 + r() * 14; } return m; }; };
 // A person with habits: kicks at mid range, throws up close, jumps when hurt.
@@ -78,4 +80,12 @@ test('the clone moves like the player it copies', (t) => {
   const a = mix(src), b = mix(copy);
   for (const m of game.moves.slice(1)) assert.ok(Math.abs((a[m] ?? 0) - (b[m] ?? 0)) < 0.15, m);
   assert.ok(Math.abs(copy.decisions / src.decisions - 1) < 0.35);
+});
+
+test('tested advice swaps a habit for another legal move and gains health', (t) => {
+  const p = emptyProfile(game.id);
+  for (let i = 0; i < 3; i++) fight(game, i, habitual(i), game.starterBot, new Watcher(game, p));
+  const list = advise(game, game.starterBot, p, habits(p, game, 6));
+  t.diagnostic(list.map((a) => `${a.when}: ${a.move} -> ${a.instead} +${a.gain.toFixed(1)}`).join(' | ') || 'none');
+  for (const a of list) assert.ok(a.gain >= 2 && a.instead !== a.move && game.moves.includes(a.instead));
 });

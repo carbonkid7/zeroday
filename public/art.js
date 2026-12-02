@@ -157,11 +157,11 @@ function person(c, f, at, look, tick) {
 
 // The player's fighter acting out one move, on that move's colour.
 export const MOVE_COLOR = { punch: '#ffc233', kick: '#ff8a3c', throw: '#ff5f9e', block: '#57c8ff', jump: '#6ff0c2', forward: '#7aa5ff', back: '#b79bff' };
-export function portrait(canvas, move, tick, still) {
+export function portrait(canvas, move, tick, still, color = MOVE_COLOR[move]) {
   const c = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = MOVE_COLOR[move] ?? '#7aa5ff'; c.fillRect(0, 0, w, h);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = color; c.fillRect(0, 0, w, h);
   c.fillStyle = 'rgba(255,255,255,.22)';
   for (let i = -1; i < 6; i++) { c.beginPath(); c.moveTo(w * i * 0.22, h); c.lineTo(w * i * 0.22 + w * 0.1, h); c.lineTo(w * i * 0.22 + w * 0.1 + h * 0.6, 0); c.lineTo(w * i * 0.22 + h * 0.6, 0); c.fill(); }
   const a = ATTACKS[move], k = h / (move === 'jump' ? 245 : 205), total = a ? a.startup + a.active + a.recovery : 0;

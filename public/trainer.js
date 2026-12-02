@@ -72,3 +72,14 @@ export async function liveBot(code) {
     close: () => w.terminate(),
   };
 }
+
+// Tested advice against this rival, or an empty list if it can't be worked out.
+export function coach(code, profile, found) {
+  return new Promise((done) => {
+    const w = new Worker('gym.worker.js', { type: 'module' });
+    const end = (list) => { clearTimeout(timer); w.terminate(); done(list ?? []); };
+    const timer = setTimeout(end, 15_000, []);
+    w.onmessage = (e) => end(e.data.advice); w.onerror = () => end([]);
+    w.postMessage({ type: 'advise', code, profile, found });
+  });
+}
